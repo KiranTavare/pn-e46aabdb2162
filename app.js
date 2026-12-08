@@ -30,10 +30,10 @@ const NN=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sha
 const SMP={X:[['ghe1',1],['na',1]],H:[['ghe1',.9],['tun1',.8]],T:[['tun2',.9]],N:[['na',1]],E:[['te1',1]],G:[['ghe4',1]],K:[['ke1',1]]};
 const STR={X:[[36,110],[64,100]],H:[[63,90]],T:[[63,60]],N:[[62,80]],G:[[64,70]],K:[[61,70]],B:[[36,110]],S:[[38,100]],h:[[42,70]],C:[[39,90]]};
 const TAALS=[
- {n:"Keherwa",b:8,sub:1,p:"X G N E N K H N"},
+ {n:"Keherwa, adjustable tempo",b:8,sub:1,p:"X G N E N K X E"},
  {n:"Dadra",b:6,sub:1,p:"X H N X T N"},
  {n:"Bhajani, basic",b:8,sub:1,p:"X . H X . H N T"},
- {n:"Teentaal",b:16,sub:1,p:"X H H X X H H X X T T N N H H X"},
+ {n:"Teentaal, adjustable tempo",b:16,sub:1,p:"X H H X X H H X X T T N N H H X"},
  {n:"Rupak",b:7,sub:1,p:"T T N H N H N"},
  {n:"Jhaptaal",b:10,sub:1,p:"H N H H N E N H H N"},
  {n:"Ektaal, basic",b:12,sub:1,p:"H H X G N K E N X G H N"},
