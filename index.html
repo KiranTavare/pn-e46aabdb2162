@@ -3,21 +3,43 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;background:#fff;color:#000;font-size:20px}
 h1{font-size:28px}#status{font-size:24px;font-weight:bold;border:3px solid #000;padding:10px;margin:10px 0}
-table{border-collapse:collapse}td,th{border:1px solid #000;padding:4px 10px;text-align:left}button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px}</style></head>
+table{border-collapse:collapse}td,th{border:1px solid #000;padding:4px 10px;text-align:left}button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px}
+[hidden]{display:none}[role=tab]{border:3px solid #000;background:#eee;font-weight:bold}[role=tab][aria-selected=true]{background:#000;color:#fff}</style></head>
 <body role="application">
 <h1>Musical Keyboard</h1>
 <div id="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Loading sounds. Please wait.</div>
 <div id="sink" tabindex="-1" role="presentation" style="position:absolute;left:-9999px"></div>
 <div id="alert" role="alert" aria-live="assertive" style="position:absolute;left:-9999px"></div>
+<div role="tablist" aria-label="Modes" id="tablist">
+<button role="tab" id="tab0" aria-controls="panel0" aria-selected="true" tabindex="0">Live</button>
+<button role="tab" id="tab1" aria-controls="panel1" aria-selected="false" tabindex="-1">Practice</button>
+<button role="tab" id="tab2" aria-controls="panel2" aria-selected="false" tabindex="-1">Learning</button>
+<button role="tab" id="tab3" aria-controls="panel3" aria-selected="false" tabindex="-1">Swarlipi</button>
+<button role="tab" id="tab4" aria-controls="panel4" aria-selected="false" tabindex="-1">Keys table</button>
+</div>
 <p id="now"></p>
-<section id="ctl" aria-label="On-screen controls"><h2>On-screen controls (touch or TalkBack)</h2>
-<section class="modepanel" id="panel0" aria-label="Live mode"><h3 class="ph" id="ph0" tabindex="-1">Live mode</h3><div id="shared"><div id="ctlbtns"></div><h4>Notes, tap to play</h4><div id="notebtns"></div></div></section>
-<section class="modepanel" id="panel1" aria-label="Practice mode" hidden><h3 class="ph" id="ph1" tabindex="-1">Practice mode</h3><div id="pbtns1"></div></section>
-<section class="modepanel" id="panel2" aria-label="Learning mode" hidden><h3 class="ph" id="ph2" tabindex="-1">Learning mode</h3><div id="pbtns2"></div></section>
-<section class="modepanel" id="panel3" aria-label="Swarlipi mode" hidden><h3 class="ph" id="ph3" tabindex="-1">Swarlipi mode</h3><div id="pbtns3"></div></section>
+<section id="ctl" aria-label="On-screen controls">
+<section class="modepanel" role="tabpanel" id="panel0" aria-labelledby="tab0"><h3 class="ph" id="ph0" tabindex="-1">Live mode</h3>
+<div role="tablist" aria-label="Live sections" class="subtabs" id="subtabs0"></div>
+<div class="subpanel" role="tabpanel" id="sub0-0"><div id="shared"><div id="ctlbtns"></div><h4>Notes, tap to play</h4><div id="notebtns"></div></div></div>
+<div class="subpanel" role="tabpanel" id="sub0-1" hidden><h4>Kept recordings</h4><div id="recbtns"></div></div>
 </section>
-<main id="help" tabindex="-1" aria-label="Keys help">
-<h2>Keys table (Backtick then H opens this, it is always on the page)</h2>
+<section class="modepanel" role="tabpanel" id="panel1" aria-labelledby="tab1" hidden><h3 class="ph" id="ph1" tabindex="-1">Practice mode</h3>
+<div role="tablist" aria-label="Practice sections" class="subtabs" id="subtabs1"></div>
+<div class="subpanel" role="tabpanel" id="sub1-0"><div id="pbtns1"></div></div>
+<div class="subpanel" role="tabpanel" id="sub1-1" hidden><h4>Tanpura drone</h4><div id="dronebtns"></div></div>
+</section>
+<section class="modepanel" role="tabpanel" id="panel2" aria-labelledby="tab2" hidden><h3 class="ph" id="ph2" tabindex="-1">Learning mode</h3>
+<div class="subpanel" role="tabpanel" id="sub2-0"><div id="pbtns2"></div></div>
+</section>
+<section class="modepanel" role="tabpanel" id="panel3" aria-labelledby="tab3" hidden><h3 class="ph" id="ph3" tabindex="-1">Swarlipi mode</h3>
+<div role="tablist" aria-label="Swarlipi sections" class="subtabs" id="subtabs3"></div>
+<div class="subpanel" role="tabpanel" id="sub3-0"><div id="swedit"></div></div>
+<div class="subpanel" role="tabpanel" id="sub3-1" hidden><h4>Saved compositions</h4><div id="swcomp"></div></div>
+<div class="subpanel" role="tabpanel" id="sub3-2" hidden><h4>Help lessons</h4><div id="swhelp"></div></div>
+</section>
+<main class="modepanel" role="tabpanel" id="panel4" aria-labelledby="tab4" hidden tabindex="-1">
+<h2>Keys table</h2>
 <table id="keys"><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody></tbody></table>
 <h2>Computer keys to notes</h2>
 <p id="map"></p>
@@ -26,12 +48,13 @@ table{border-collapse:collapse}td,th{border:1px solid #000;padding:4px 10px;text
 <h2>Tabla key map for the Real Tabla bank (bank 18)</h2>
 <p id="tablamap"></p>
 <h2>Modes</h2>
-<p>Backtick then O switches between Live (free playing), Practice (ragas, alankar exercises and a tanpura drone for singing practice) and Learning (short audio lessons in Marathi that teach the app and the instruments). The lesson voices are generated by Instinct and are bundled with the app.</p>
+<p>Backtick then O moves to the next tab: Live (free playing), Practice (ragas, alankar exercises and a tanpura drone for singing practice), Learning (short audio lessons in Marathi that teach the app and the instruments), Swarlipi (type notation, play and record it) and this Keys table. The lesson voices are generated by Instinct and are bundled with the app.</p>
 <h2>Sound license</h2>
 <p>Tabla strokes are real recordings (CC0, Freesound user mmiron via Sonic Pi samples). The bansuri is a real recording (CC0, pattingthestar). See LICENSE-TABLA-CC0.txt and LICENSE-BANSURI-CC0.txt. Rock and waltz patterns use GM drums.</p>
 <p>Sounds: GeneralUser GS 2.0.3 by S. Christian Collins, free for private and commercial use. See LICENSE-SOUNDFONT.txt in the install folder. Note from the author: some samples came from other free banks and their origin cannot be fully verified.</p>
 <p>New in 1.2: the sitar is a real recording by Dr. Narayan Bhagawan Raikar (CC0). The harmonium is a real recording by donyaquick, cut by cabled_mess (CC0), as 128 kbps previews published by Freesound. The two recording taals contain sounds by Rishi Verma from https://freesound.org/people/tablage/ (CC BY 4.0); they play at their own fixed tempo. See LICENSE-MORE-SOUNDS.txt. MP3 export uses LAME through lamejs (LGPL, see LICENSE-LAME.txt, https://lame.sourceforge.io/).</p>
 </main>
+</section>
 <script src="lib.js"></script>
 <script src="lame.min.js"></script>
 <script src="app.js"></script>

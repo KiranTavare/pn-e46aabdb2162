@@ -56,6 +56,7 @@ function prog(){return st.bank*8+st.inst}
 function instName(){return st.bank>=16?BANKS[st.bank]:GM[prog()]}
 function describe(){const base=st.perc?("Percussion mode, "+KITS[st.kit][1]):("Bank "+(st.bank+1)+", "+BANKS[st.bank]+". Instrument "+(st.inst+1)+" of "+CNT(st.bank)+", "+instName());
  if(st.mode===1)return "Practice mode. Raga "+RAGAS[st.raga].n+(st.patMode===1?". Alankar playing":st.patMode===2?". Aroh avaroh loop on":st.patMode===3?". Swar sadhana on":st.patMode===4?". Call and response on":"")+". "+base;
+ if(st.mode===4)return "Keys table";
  if(st.mode===2)return "Learning mode. "+lessonLabel()+". "+base;
  return base}
 function showNow(){if(st.loaded)saveSettings();$('now').textContent=describe()+". Octave "+(st.oct>=0?"+":"")+st.oct+", transpose "+st.trans+", volume "+st.vol+". Taal "+TAALS[st.taal].n+" at "+st.bpm+" beats per minute, "+(st.playing?"playing":"stopped")+"."}
@@ -100,7 +101,7 @@ function togglePlay(){if(playSrc){playSrc.onended=null;try{playSrc.stop()}catch(
  if(rec.frames<2000){say("Nothing to play. Press Backtick then R to record first.");return}
  const [L,R]=collectTake();const b=ctx.createBuffer(2,Math.max(1,L.length),ctx.sampleRate);b.getChannelData(0).set(L);b.getChannelData(1).set(R);
  playSrc=ctx.createBufferSource();playSrc.buffer=b;playSrc.connect(master);playSrc.onended=()=>{playSrc=null;say("Playback finished")};
- playSrc.start();say("Playing the recording, "+recDur()+" seconds. Backtick then L stops.")}
+ playSrc.start();say("Playing the recording, "+recDur()+" seconds. Control P stops.")}
 const TABLAK=[["Dha",["ghe1","na"]],["Ke",["ke1"]],["Na",["na"]],["Te",["te1"]],["Ge",["ghe1"]],["Dhin",["ghe1","tun1"]],["Tun",["tun1"]],["Te ne",["te_ne"]],["Ge soft",["ghe2"]],["Dha soft",["ghe2","na"]],["Dhec",["dhec"]],["Te soft",["te2"]],["Ge hard",["ghe3"]],["Tas",["tas1"]],["Ge",["ghe4"]],["Te m",["te_m"]],["Na open",["na_o"]],["Dha hard",["ghe3","na"]],["Ke sharp",["ke2"]],["Na sharp",["na_s"]],["Ke",["ke3"]],["Dha",["ghe4","tun2"]],["Tun high",["tun2"]],["Tas",["tas2"]],["Dhin hard",["ghe3","tun2"]],["Ge",["ghe5"]],["Dha",["ghe5","na"]],["Tas",["tas3"]],["Dhin",["ghe5","tun1"]],["Re",["re"]],["Ge",["ghe6"]],["Dha",["ghe6","na"]],["Ge",["ghe7"]],["Dha",["ghe7","tun3"]],["Tun open",["tun3"]],["Dha open",["ghe8","na_o"]],["Ge open",["ghe8"]]];
 const SITN=[36,38,40,41,43,45,47,48,50,52,53,55,57,59,60,62,64,65,67,69,71,72,74,76,77,79];
 const SAMPB={17:{dir:"tabla/",ext:".wav"},18:{dir:"sitar/",ext:".ogg",gain:1.15,rel:0.35},19:{dir:"harm/",ext:".mp3",gain:0.8,rel:0.25,loop:[2.5,4.2]}};
@@ -126,7 +127,7 @@ function customOff(v){const t=ctx.currentTime;v.g.gain.setTargetAtTime(0,t,0.07)
 const cvoices=new Map();
 function customAllOff(){for(const [n,v] of cvoices)customOff(v);cvoices.clear()}
 // v1.4: modes, ragas, alankars, tanpura drone, lesson series (25 series, 108 lessons)
-const MODES=["Live","Practice","Learning","Swarlipi"];
+const MODES=["Live","Practice","Learning","Swarlipi","Keys table"];
 const RAGAS=[
  {n:"No raga, all notes",sar:"all twelve notes",notes:null},
  {n:"Yaman",sar:"sa re ga ma sharp, pa dha ni",notes:[0,2,4,6,7,9,11]},
@@ -239,13 +240,13 @@ async function loadLesson(i){const f="lessons/"+curLessons()[i][0]+".mp3";if(!le
 function playLesson(){stopLesson(true);const i=st.lesson;const f="lessons/"+curLessons()[i][0]+".mp3";const b=lessonBufs[f];
  if(!b){say(lessonLabel()+". Loading.");st.wantLesson=true;loadLesson(i).then(()=>{if(st.wantLesson&&st.lesson===i)playLesson()});return}
  st.wantLesson=false;lessonSrc=ctx.createBufferSource();lessonSrc.buffer=b;lessonSrc.connect(master);
- lessonSrc.onended=()=>{lessonSrc=null;say("Lesson finished. Backslash then M plays it again, Backslash then N for the next lesson, Backslash then J for the next series.")};
- lessonSrc.start();say(lessonLabel()+". Playing. Backslash then M stops.")}
+ lessonSrc.onended=()=>{lessonSrc=null;say("Lesson finished. Control M plays it again, Backslash then N for the next lesson, Backslash then J for the next series.")};
+ lessonSrc.start();say(lessonLabel()+". Playing. Control M stops.")}
 function stopLesson(ann){if(lessonSrc){lessonSrc.onended=null;try{lessonSrc.stop()}catch(e){}lessonSrc=null;if(ann)say("Lesson stopped.")}st.wantLesson=false}
 function setMode(m,quiet){st.mode=m;if(m!==1&&pa.on){pa.on=false;clearTimeout(pa.t)}if(m!==1){stopPat();stopDrone()}if(m!==2)stopLesson(false);if(m!==3)stopSwLesson(false);
- const extra=m===1?("Raga "+RAGAS[st.raga].n+". Backslash then R next raga, Backslash then A alankar, Backslash then D drone."):m===2?(lessonLabel()+". Backslash then M plays it."):m===3?("Type your notation: S R G M P D N for notes, Shift for komal or tivra, comma for lower octave, period for higher octave, space for a rest, Backspace to erase. Enter plays a preview. Backslash then Enter plays and records. Backslash then M plays the Swarlipi help lessons. Backtick then Minus and Backtick then Equals set the tempo, Backtick then P switches to drums."):"Free playing.";
- for(let k=0;k<4;k++){const p=$('panel'+k);if(!p)break;if(k===m){p.hidden=false;const sh=$('shared');if(sh)p.appendChild(sh)}else p.hidden=true}
- if(!quiet)say(MODES[m]+" mode. "+extra);showNow();if(!quiet){const sk=$('sink');if(sk)sk.focus()}}
+ const extra=m===4?"Keys table. Use your screen reader to read it. Backtick then O returns to playing.":m===1?("Raga "+RAGAS[st.raga].n+". Backslash then R next raga, Control A next alankar, Backslash then D drone."):m===2?(lessonLabel()+". Control M plays it."):m===3?("Type your notation: S R G M P D N for notes, Shift for komal or tivra, comma for lower octave, period for higher octave, space for a rest, Backspace to erase. Enter plays a preview. Control Enter plays and records. Control M plays the Swarlipi help lessons. Backtick then Minus and Backtick then Equals set the tempo, Backtick then P switches to drums."):"Free playing.";
+ for(let k=0;k<5;k++){const p=$('panel'+k);if(!p)break;p.hidden=k!==m;const tb=$('tab'+k);if(tb){tb.setAttribute('aria-selected',k===m?'true':'false');tb.tabIndex=k===m?0:-1}}
+ if(!quiet)say(MODES[m]==="Keys table"?extra:(MODES[m]+" mode. "+extra));showNow();if(!quiet){const sk=$('sink');if(sk)sk.focus()}}
 function noteFor(code){const i=KEYIDX[code];if(i===undefined)return -1;
  if(st.perc)return Math.max(27,Math.min(87,35+i+12*st.oct));
  if(st.mode===1){const R=RAGAS[st.raga];if(R.notes){const L=R.notes.length;return Math.max(0,Math.min(127,48+12*st.oct+st.trans+12*Math.floor(i/L)+R.notes[i%L]))}}
@@ -272,15 +273,12 @@ function startTaal(){const t=TAALS[st.taal];if(t.loop){startLoop(t.loop);st.play
 function stopTaal(){st.playing=false;stopLoop();if(timer){clearInterval(timer);timer=null}}
 function taalInfo(){const t=TAALS[st.taal];if(t.loop)return t.n+", a real tabla recording by Rishi Verma at its own fixed tempo, looped. The tempo keys do not change it";return "Taal "+t.n+", "+t.b+" beats, "+st.bpm+" beats per minute"}
 
-const GL={KeyH:["F1","Open or close the keys table"],KeyT:["F4","Start or stop the taal"],Comma:["F5","Previous taal"],Period:["F6","Next taal"],Minus:["F2","Tempo down by 5"],Equal:["F3","Tempo up by 5"],KeyP:["F7","Percussion mode on or off"],Semicolon:["F8","Previous drum kit"],Quote:["F9","Next drum kit"],KeyV:["F10","Built-in voice for announcements on or off"],KeyR:["F11","Start or stop recording. Records everything you play"],KeyS:["F12","Say the current status"],
-ArrowUp:["^ArrowUp","Volume up"],ArrowDown:["^ArrowDown","Volume down"],ArrowLeft:["^ArrowLeft","Transpose down one semitone"],ArrowRight:["^ArrowRight","Transpose up one semitone"],
-KeyM:["^KeyS","Save the recording as an MP3 file"],KeyW:["^KeyE","Save the recording as a WAV file"],KeyL:["^KeyP","Listen to the recording, or stop playback"],KeyO:["^KeyL","Next mode: Live, Practice, Learning, Swarlipi. Shift+O goes to the previous mode"],
-Digit0:["fn:testSound","Test my sound: plays a short scale and says that sound is working"],Space:["fn:toggleSticky","Sticky sustain pedal on or off"],KeyI:["fn:toggleIH","Input help on or off: every key tells you what it does without doing it"],
-KeyK:["fn:keepTake","Keep the recording in this browser. You are asked for a name"],BracketLeft:["fn:takePrev","Previous kept recording. It loads, then Backtick then L plays it"],BracketRight:["fn:takeNext","Next kept recording"],Delete:["fn:takeDel","Delete the loaded kept recording. Press twice to confirm"],KeyD:["fn:toggleMidi","MIDI keyboard on or off (Chrome and Edge)"]};
+const GL={KeyH:["F1","Open or close the keys table"],KeyO:["^KeyL","Next mode: Live, Practice, Learning, Swarlipi. Shift+O goes to the previous mode"],Minus:["F2","Tempo down by 5"],Equal:["F3","Tempo up by 5"],Comma:["F5","Previous taal"],Period:["F6","Next taal"],KeyP:["F7","Percussion mode on or off"],KeyR:["F11","Start or stop recording. Records everything you play"],KeyS:["F12","Say the current status"],KeyW:["^KeyE","Save the recording as a WAV file"],
+KeyI:["fn:toggleIH","Input help on or off: every key tells you what it does without doing it"],Digit0:["fn:testSound","Test my sound: plays a short scale and says that sound is working"],Space:["fn:toggleSticky","Sticky sustain pedal on or off"],KeyK:["fn:keepTake","Keep the recording in this browser. You are asked for a name"],BracketLeft:["fn:takePrev","Previous kept recording. It loads, then Control P plays it"],BracketRight:["fn:takeNext","Next kept recording"],Delete:["fn:takeDel","Delete the loaded kept recording. Press twice to confirm"],KeyD:["fn:toggleMidi","MIDI keyboard on or off (Chrome and Edge)"]};
 for(let d=1;d<=8;d++)GL["Digit"+d]=["^Digit"+d,"Choose instrument "+d+" in the current bank"];
-const ML={KeyR:["^KeyR","Practice: next raga"],KeyT:["^KeyT","Practice: previous raga"],KeyA:["^KeyA","Practice: next alankar or palta exercise"],KeyG:["^KeyG","Practice: start or stop the alankar"],KeyO:["^KeyO","Practice: aroh avaroh loop on or off"],KeyK:["^KeyK","Practice: swar sadhana on or off"],KeyF:["^KeyF","Practice: call and response on or off"],KeyI:["^KeyI","Practice: tempo trainer on or off"],KeyD:["^KeyD","Practice: tanpura drone on or off"],KeyY:["^KeyY","Practice: drone sa note up"],KeyH:["^KeyH","Practice: drone sa note down"],KeyU:["^KeyU","Practice: drone companion note"],
-KeyM:["^KeyM","Learning or Swarlipi: play or stop the lesson"],KeyN:["^KeyN","Learning or Swarlipi: next lesson"],KeyV:["^KeyV","Learning or Swarlipi: previous lesson"],KeyB:["^KeyB","Learning or Swarlipi: repeat the lesson"],KeyJ:["^KeyJ","Learning: next series. Shift+J goes to the previous series"],
-Enter:["^Enter","Swarlipi: play the notation and record it. Press Enter again to stop"],BracketLeft:["^BracketLeft","Swarlipi: previous saved composition"],BracketRight:["^BracketRight","Swarlipi: next saved composition"],Delete:["^Delete","Swarlipi: delete the opened composition. Press twice to confirm"],KeyP:["fn:playAlong","Practice: play along on or off. The app plays each note of the alankar, you play it back, and you get a score"],KeyL:["fn:playAlongRepeat","Practice: play along, hear the target note again"]};
+const ML={KeyR:["^KeyR","Practice: next raga"],KeyT:["^KeyT","Practice: previous raga"],KeyG:["^KeyG","Practice: start or stop the alankar"],KeyO:["^KeyO","Practice: aroh avaroh loop on or off"],KeyK:["^KeyK","Practice: swar sadhana on or off"],KeyF:["^KeyF","Practice: call and response on or off"],KeyD:["^KeyD","Practice: tanpura drone on or off"],KeyH:["^KeyH","Practice: drone sa note down"],KeyU:["^KeyU","Practice: drone companion note"],KeyN:["^KeyN","Learning or Swarlipi: next lesson"],KeyJ:["^KeyJ","Learning: next series. Shift+J goes to the previous series"],
+KeyP:["fn:paOn","Practice: play along on or off. The app plays each note of the alankar, you play it back, and you get a score"],KeyL:["fn:paRep","Practice: play along, hear the target note again"]};
+for(let d=1;d<=9;d++)ML["Digit"+d]=["fn:sub"+d,"Open section "+d+" of the current mode"];
 const KN=c=>c.replace(/^Key|^Digit/,'').replace("Minus","Minus").replace("Equal","Equals").replace("BracketLeft","Left bracket").replace("BracketRight","Right bracket").replace(/^Arrow(.*)$/,"$1 arrow").replace("Comma","Comma").replace("Semicolon","Semicolon");
 function GLROWS(){return Object.keys(GL).map(c=>["Backtick then "+KN(c==="Space"?"Space":c),GL[c][1]])}
 function MLROWS(){return Object.keys(ML).map(c=>["Backslash then "+KN(c),ML[c][1]])}
@@ -288,18 +286,41 @@ const leader={k:null,t:null};
 function leaderArm(k){leader.k=k;clearTimeout(leader.t);leader.t=setTimeout(()=>{if(leader.k){leader.k=null;say("Command cancelled")}},4000)}
 function leaderEnd(){leader.k=null;clearTimeout(leader.t)}
 function tick(f){try{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;g.gain.value=0.06;o.connect(g);g.connect(ctx.destination);o.start();g.gain.setTargetAtTime(0,ctx.currentTime+0.04,0.02);o.stop(ctx.currentTime+0.14)}catch(e){}}
-const FN={testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),playAlong:()=>playAlong(),playAlongRepeat:()=>paRepeat()};
+/* ---- Self-voicing engine (Marathi clips), latest-wins ---- */
+const voice={on:true,buf:{},cur:null,pend:null,miss:0};
+function stopVoice(){if(voice.cur){const c=voice.cur;voice.cur=null;try{c.onended=null;c.stop()}catch(e){}}}
+async function vclip(id){const c=voice.buf[id];if(c!==undefined)return c;
+ voice.buf[id]=null;
+ try{const r=await fetch('clips/'+id+'.mp3');if(!r.ok)throw 0;const b=await ctx.decodeAudioData(await r.arrayBuffer());voice.buf[id]=b;return b}
+ catch(e){voice.buf[id]=false;voice.miss++;return false}}
+function vplayBuf(b){return new Promise(res=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(master);voice.cur=src;
+ src.onended=()=>{if(voice.cur===src)voice.cur=null;res(true)};try{src.start()}catch(e){res(false)}})}
+async function vseq(ids){const my=voice.pend=ids;stopVoice();
+ for(const id of ids){if(voice.pend!==my)return;
+  const b=await vclip(id);if(voice.pend!==my)return;
+  if(b)await vplayBuf(b);if(voice.pend!==my)return}}
+/* sayV: announce with clips plus the same live-region text; TTS fallback when a clip is missing; never silent. */
+function sayV(ids,t,fast){say(t,fast);
+ if(!st.voice||!ids||!ids.length)return;
+ if(ids.some(id=>voice.buf[id]===false)){if(speechOk){speechSynthesis.cancel();try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}return}
+ vseq(ids)}
+/* number -> clip ids */
+function vnum(n){const out=[];if(n<0){out.push('w.minus');n=-n}
+ if(n>=100){out.push('n.'+(Math.floor(n/100)*100));n%=100;if(n===0)return out}
+ out.push('n.'+n);return out}
+function vpreload(ids){ids.forEach(id=>{vclip(id)})}
+const FN={testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),paOn:()=>playAlong(),paRep:()=>paRepeat()};
 function leaderRun(k,e){const c=e.code;const T=k==="Backquote"?GL:ML;const x=T[c];
  if(!x){say("No command on that key. "+(k==="Backquote"?"Backtick":"Backslash")+" then Escape cancels. Backtick then H opens the keys table.");return}
  if(st.ih&&!(k==="Backquote"&&c==="KeyI")){say(x[1]+".");return}
- const a=x[0];if(a.startsWith("fn:")){if(k==='Backslash'&&st.mode!==1){say('That works in Practice mode. Press Backtick then O to switch modes.');return}FN[a.slice(3)]();return}
- if(k==="Backquote"&&c==="KeyO"&&e.shiftKey){setMode((st.mode+3)%4);return}
+ const a=x[0];if(a.startsWith("fn:")){if(k==='Backslash'&&a.indexOf('pa')===3&&st.mode!==1){say('That works in Practice mode. Press Backtick then O to switch modes.');return}FN[a.slice(3)]();return}
+ if(k==="Backquote"&&c==="KeyO"&&e.shiftKey){setMode((st.mode+4)%5);return}
  onKey({code:a.replace("^",""),__syn:true,ctrlKey:a[0]==="^",altKey:false,metaKey:false,shiftKey:!!e.shiftKey,repeat:false,__syn:true,preventDefault(){}},true)}
 function testSound(){if(!st.ready)return;allOff();[60,62,64,65,67,69,71,72].forEach((n,i)=>{setTimeout(()=>{synth.noteOn(14,n,90);setTimeout(()=>synth.noteOff(14,n),180)},i*140)});setTimeout(()=>say("Sound is working."),8*140+250)}
 function toggleSticky(){st.sticky=!st.sticky;if(st.sticky){synth.controllerChange(0,64,127);synth.controllerChange(9,64,127);st.sustain=true;say("Sticky sustain on. The pedal stays down. Backtick then Space turns it off.")}else{st.sustain=false;synth.controllerChange(0,64,0);synth.controllerChange(9,64,0);for(const [n,v] of cvoices){customOff(v)}cvoices.clear();say("Sticky sustain off.")}}
 function toggleIH(){st.ih=!st.ih;if(st.ih)allOff();say(st.ih?"Input help on. Press any key to hear what it does. It will not do it. Backtick then I leaves input help.":"Input help off. Keys work normally.")}
-const PL={ArrowLeft:"Octave down",ArrowRight:"Octave up",ArrowUp:"Next instrument, or next kit in percussion mode",ArrowDown:"Previous instrument, or previous kit in percussion mode",PageUp:"Previous bank",PageDown:"Next bank",Escape:"All notes off",Space:"Sustain pedal while held. In Swarlipi mode, adds a rest",Home:"Reset octave and transpose to zero",Enter:"Swarlipi mode: play a preview of the notation",Backspace:"Swarlipi mode: delete the last note",Comma:"Swarlipi mode: next note in the lower octave. Otherwise a note key",Period:"Swarlipi mode: next note in the higher octave. Otherwise a note key",Backquote:"Command key. Press it, then one more key",Backslash:"Mode command key. Press it, then one more key"};
-function ihPlain(e,c){if(/^F\d+$/.test(c)||c==="Tab"||/^(Shift|Control|Alt|Meta|CapsLock|NumLock|Insert)/.test(c))return false;
+const PL={F4:"Start or stop the taal",F8:"Previous drum kit",F9:"Next drum kit",F10:"Self-voicing on or off",F1:"Not used. Use Backtick then H for the keys table",F2:"Not used. Use Backtick then Minus for tempo down",F3:"Not used. Use Backtick then Equals for tempo up",F5:"Not used. Use Backtick then Comma for the previous taal",F6:"Not used. Use Backtick then Period for the next taal",F7:"Not used. Use Backtick then P for percussion",F11:"Not used. Use Backtick then R to record",F12:"Not used. Use Backtick then S for status",ArrowLeft:"Octave down",ArrowRight:"Octave up",ArrowUp:"Next instrument, or next kit in percussion mode",ArrowDown:"Previous instrument, or previous kit in percussion mode",PageUp:"Previous bank",PageDown:"Next bank",Escape:"All notes off",Space:"Sustain pedal while held. In Swarlipi mode, adds a rest",Home:"Reset octave and transpose to zero",Enter:"Swarlipi mode: play a preview of the notation",Backspace:"Swarlipi mode: delete the last note",Comma:"Swarlipi mode: next note in the lower octave. Otherwise a note key",Period:"Swarlipi mode: next note in the higher octave. Otherwise a note key",Backquote:"Command key. Press it, then one more key",Backslash:"Mode command key. Press it, then one more key"};
+function ihPlain(e,c){if(c==="Tab"||/^(Shift|Control|Alt|Meta|CapsLock|NumLock|Insert)/.test(c))return false;
  let t=PL[c];if(KEYIDX[c]!==undefined&&!(st.mode===3&&/^Key[SRGMPDN]$/.test(c))){const i=KEYIDX[c];t=st.perc?("Plays a drum or percussion sound"):st.bank===17?("Plays tabla stroke "+(TABLAK[i]||TABLAK[0])[0]):("Plays note "+NN[i%12]+(i>=12?", higher octave":""))}
  else if(st.mode===3&&/^Key[SRGMPDN]$/.test(c))t="Swarlipi mode: types the swara "+["sa","re","ga","ma","pa","dha","ni"]["SRGMPDN".indexOf(c[3])]+". Shift makes it komal or tivra";
  e.preventDefault();say(t?t+".":"This key does nothing in the app.");return true}
@@ -325,7 +346,7 @@ async function takeBrowse(dir){try{await tkRefresh();if(!tk.list.length){say("No
  tk.i=tk.i<0?(dir>0?0:tk.list.length-1):(tk.i+dir+tk.list.length)%tk.list.length;const m=tk.list[tk.i];const d=await idb();const x=await idbReq(d.transaction('d').objectStore('d').get(m.id));d.close();
  const f=a=>{const o=new Float32Array(a.length);for(let i=0;i<a.length;i++)o[i]=a[i]/32768;return o};
  if(playSrc)togglePlay();rec.on=false;rec.chunks=[[f(x.L),f(x.R)]];rec.frames=x.L.length;rec.saved=true;tk.armed=0;
- say("Kept recording "+(tk.i+1)+" of "+tk.list.length+", "+m.name+", "+m.dur+" seconds, loaded. Backtick then L plays it, Backtick then M saves it as an MP3.")}catch(err){say("Could not open kept recordings: "+(err&&err.message||err))}}
+ say("Kept recording "+(tk.i+1)+" of "+tk.list.length+", "+m.name+", "+m.dur+" seconds, loaded. Control P plays it, Control S saves it as an MP3.")}catch(err){say("Could not open kept recordings: "+(err&&err.message||err))}}
 async function takeDel(){try{await tkRefresh();if(tk.i<0||!tk.list[tk.i]){say("No kept recording is loaded. Use Backtick then a bracket key to open one.");return}
  const m=tk.list[tk.i];if(tk.armed!==m.id){tk.armed=m.id;say("Press Backtick then Delete again to delete "+m.name+". Anything else cancels.");return}
  const d=await idb();const tx=d.transaction(['m','d'],'readwrite');tx.objectStore('m').delete(m.id);tx.objectStore('d').delete(m.id);await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});d.close();tk.armed=0;tk.i=-1;await tkRefresh();say("Deleted "+m.name+". "+tk.list.length+" kept recordings left.")}catch(err){say("Could not delete: "+(err&&err.message||err))}}
@@ -363,13 +384,30 @@ function playAlong(){if(pa.on){pa.on=false;clearTimeout(pa.t);say("Play along st
 function paCheck(n){if(!pa.on||pa.tgt===undefined)return;
  if(n%12===pa.tgt%12){if(pa.tries===0)pa.firstOk++;pa.i++;tick(1320);setTimeout(()=>{if(pa.on&&pa.i<paSeq().length)say("Right. "+pa.i+" of "+paSeq().length,true)},60);clearTimeout(pa.t);pa.t=setTimeout(paNext,900)}
  else{pa.tries++;sayF("Not that one. Listen again.");paPlayTarget()}}
+/* ---- tabs ---- */
+$('tablist').addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const k=e.code;if(k==='ArrowLeft'||k==='ArrowRight'||k==='Home'||k==='End'){e.preventDefault();e.stopPropagation();let m=st.mode;if(k==='Home')m=0;else if(k==='End')m=4;else m=(st.mode+(k==='ArrowRight'?1:4))%5;setMode(m);const tb=$('tab'+m);if(tb)tb.focus()}});
+for(let k=0;k<5;k++){const tb=$('tab'+k);if(tb)tb.addEventListener('click',()=>setMode(k))}
+const SUBS={0:["Play","Kept recordings"],1:["Exercises","Tanpura drone"],3:["Editor","Saved compositions","Help lessons"]};
+const subSt={0:0,1:0,3:0};
+function subSet(m,i,quiet){if(!SUBS[m])return;subSt[m]=i;
+ for(let j=0;j<SUBS[m].length;j++){const p=$('sub'+m+'-'+j);if(p)p.hidden=j!==i;const b=$('subt'+m+'-'+j);if(b){b.setAttribute('aria-selected',j===i?'true':'false');b.tabIndex=j===i?0:-1}}
+ if(!quiet){const b=$('subt'+m+'-'+i);if(b)b.focus();say(SUBS[m][i]+" section.")}}
+function subKey(d){const L=SUBS[st.mode];if(!L){say("This mode has one section only.");return}
+ if(d>L.length){say("This mode has "+L.length+" sections. Backslash then 1 to "+L.length+" opens one.");return}
+ subSet(st.mode,d-1)}
+Object.keys(SUBS).forEach(m=>{const bar=$('subtabs'+m);if(!bar)return;
+ SUBS[m].forEach((nm,j)=>{const b=document.createElement('button');b.id='subt'+m+'-'+j;b.setAttribute('role','tab');b.setAttribute('aria-controls','sub'+m+'-'+j);b.setAttribute('aria-selected',j===0?'true':'false');b.tabIndex=j===0?0:-1;b.textContent=nm;b.addEventListener('click',()=>subSet(+m,j));bar.appendChild(b)});
+ bar.addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey)return;const k=e.code;if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();e.stopPropagation();const L=SUBS[m].length;subSet(+m,(subSt[m]+(k==='ArrowRight'?1:L-1))%L)}})});
+for(let d=1;d<=9;d++)FN["sub"+d]=((x)=>()=>subKey(x))(d);
+
 const SK='kb.settings';
 function saveSettings(){try{localStorage.setItem(SK,JSON.stringify({bank:st.bank,inst:st.inst,oct:st.oct,trans:st.trans,bpm:st.bpm,vol:st.vol,mode:st.mode,perc:st.perc,kit:st.kit,taal:st.taal,raga:st.raga}))}catch(e){}}
 function loadSettings(){try{const o=JSON.parse(localStorage.getItem(SK)||'null');if(!o||typeof o!=='object')return null;const n=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d;
  st.bank=n(o.bank,0,NBANKS-1,0);st.inst=n(o.inst,0,CNT(st.bank)-1,0);st.oct=n(o.oct,-4,4,0);st.trans=n(o.trans,-12,12,0);st.bpm=Math.round(n(o.bpm,30,300,120)/5)*5;st.vol=n(o.vol,8,127,100);st.kit=n(o.kit,0,KITS.length-1,0);st.taal=n(o.taal,0,TAALS.length-1,0);st.raga=n(o.raga,0,RAGAS.length-1,0);st.perc=!!o.perc;
  return {mode:n(o.mode,0,3,0)}}catch(e){return null}}
 window.addEventListener('beforeunload',e=>{if(rec.frames>=2000&&!rec.saved){e.preventDefault();e.returnValue=''}});
-const ROWS=[].concat([["Backtick (the key left of 1, under Escape)", "Command key for global commands. Press it, then one more key. A low tick sounds. Escape cancels"], ["Backslash (above Enter)", "Command key for the commands of the current mode. Press it, then one more key. A high tick sounds. Escape cancels"], ["Home", "Reset octave and transpose to zero"], ["Z S X D C V G B H N J M , L . ; /", "Lower row of notes, white and black keys like a piano"], ["Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P [ = ]", "Upper row of notes, one octave higher"], ["Left and Right arrows", "Octave down and up"], ["Up and Down arrows", "Next and previous instrument in the bank (kit in percussion mode)"], ["Page Up and Page Down", "Next and previous bank, announced by name"], ["Space (hold)", "Sustain pedal"], ["Escape", "All notes off"], ["S R G M P D N (Swarlipi mode)", "Type a note: sa, re, ga, ma, pa, dha, ni"], ["Shift with R, G, M, D or N (Swarlipi mode)", "Komal or tivra form of the note"], ["Comma or Period (Swarlipi mode)", "The next note is in the lower or higher octave"], ["Space (Swarlipi mode)", "Add a rest"], ["Backspace (Swarlipi mode)", "Delete the last note"], ["Enter (Swarlipi mode)", "Play a preview of the notation. Press Enter again to stop"]],GLROWS(),MLROWS());
+const CD={ArrowLeft:"Control plus Left arrow: transpose down one semitone",ArrowRight:"Control plus Right arrow: transpose up one semitone",ArrowUp:"Control plus Up arrow: volume up",ArrowDown:"Control plus Down arrow: volume down",KeyS:"Control S: save the recording as an MP3 file",KeyP:"Control P: play the recording, or stop playback",KeyA:"Practice: next alankar or palta exercise",KeyI:"Practice: tempo trainer on or off",KeyY:"Practice: drone sa note up",KeyM:"Learning or Swarlipi: play or stop the lesson",KeyV:"Learning or Swarlipi: previous lesson",KeyB:"Learning or Swarlipi: repeat the lesson",Enter:"Swarlipi: play the notation and record it",BracketLeft:"Swarlipi: previous saved composition",BracketRight:"Swarlipi: next saved composition",Delete:"Swarlipi: delete the opened composition"};
+const ROWS=[].concat([["Backtick (the key left of 1, under Escape)", "Command key for global commands. Press it, then one more key. A low tick sounds. Escape cancels"], ["Backslash (above Enter)", "Command key for the commands of the current mode. Press it, then one more key. A high tick sounds. Escape cancels"], ["Home", "Reset octave and transpose to zero"], ["F4", "Start or stop the taal"], ["F8 and F9", "Previous and next drum kit"], ["F10", "Self-voicing on or off: the app speaks every announcement in Marathi"], ["Control Left and Right arrows", "Transpose down and up one semitone"], ["Control Up and Down arrows", "Volume up and down"], ["Control S", "Save the recording as an MP3 file"], ["Control P", "Play the recording, or stop playback"], ["Control A (Practice mode)", "Next alankar or palta exercise"], ["Control I (Practice mode)", "Tempo trainer on or off"], ["Control Y (Practice mode)", "Drone sa note up"], ["Control M (Learning or Swarlipi mode)", "Play or stop the lesson"], ["Control V (Learning or Swarlipi mode)", "Previous lesson"], ["Control B (Learning or Swarlipi mode)", "Repeat the lesson"], ["Control Enter (Swarlipi mode)", "Play the notation and record it. Press Enter again to stop, then type a name to save the MP3"], ["Control Left or Right bracket (Swarlipi mode)", "Previous or next saved composition"], ["Control Delete (Swarlipi mode)", "Delete the opened composition. Press twice to confirm"], ["Z S X D C V G B H N J M , L . ; /", "Lower row of notes, white and black keys like a piano"], ["Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P [ = ]", "Upper row of notes, one octave higher"], ["Left and Right arrows", "Octave down and up"], ["Up and Down arrows", "Next and previous instrument in the bank (kit in percussion mode)"], ["Page Up and Page Down", "Next and previous bank, announced by name"], ["Space (hold)", "Sustain pedal"], ["Escape", "All notes off"], ["S R G M P D N (Swarlipi mode)", "Type a note: sa, re, ga, ma, pa, dha, ni"], ["Shift with R, G, M, D or N (Swarlipi mode)", "Komal or tivra form of the note"], ["Comma or Period (Swarlipi mode)", "The next note is in the lower or higher octave"], ["Space (Swarlipi mode)", "Add a rest"], ["Backspace (Swarlipi mode)", "Delete the last note"], ["Enter (Swarlipi mode)", "Play a preview of the notation. Press Enter again to stop"]],GLROWS(),MLROWS());
 function buildHelp(){const tb=document.querySelector('#keys tbody');ROWS.forEach(r=>{const tr=document.createElement('tr');tr.innerHTML='<td></td><td></td>';tr.children[0].textContent=r[0];tr.children[1].textContent=r[1];tb.appendChild(tr)});
  let m="Lower row, base C3: ";LOWER.forEach((c,i)=>m+=KEYNAME(c)+"="+NN[i%12]+(i>=12?" (next octave)":"")+"; ");m+=" Upper row, base C4: ";UPPER.forEach((c,i)=>m+=KEYNAME(c)+"="+NN[i%12]+"; ");$('map').textContent=m;
  let d="With octave 0: ";[...LOWER,...UPPER].forEach((c,i)=>{const n=35+i;if(n<=81)d+=KEYNAME(c)+"="+DRUMS[n]+"; "});$('drummap').textContent=d;
@@ -382,8 +420,8 @@ function playSwLesson(){stopSwLesson(true);const i=st2.swLesson;const f="lessons
  if(b===null){say(swLessonLabel()+". The audio is not available in this build.");return}
  if(!b){say(swLessonLabel()+". Loading.");st2.wantSwLesson=true;loadSwLesson(i).then(()=>{if(st2.wantSwLesson&&st2.swLesson===i)playSwLesson()});return}
  st2.wantSwLesson=false;lessonSrc=ctx.createBufferSource();lessonSrc.buffer=b;lessonSrc.connect(master);
- lessonSrc.onended=()=>{lessonSrc=null;say("Lesson finished. Backslash then M plays it again, Backslash then N for the next help lesson.")};
- lessonSrc.start();say(swLessonLabel()+". Playing. Backslash then M stops.")}
+ lessonSrc.onended=()=>{lessonSrc=null;say("Lesson finished. Control M plays it again, Backslash then N for the next help lesson.")};
+ lessonSrc.start();say(swLessonLabel()+". Playing. Control M stops.")}
 function stopSwLesson(ann){if(lessonSrc){lessonSrc.onended=null;try{lessonSrc.stop()}catch(e){}lessonSrc=null;if(ann)say("Lesson stopped.")}st2.wantSwLesson=false}
 /* Swarlipi mode: type notation, play and record in one action, save named compositions */
 let swSeq=[],swOctNext=0,swPlaying=false,swRec=false,swTimer=null,swIdx=0,swDel=null;
@@ -415,13 +453,13 @@ function swStart(record){
  if(swRec){resetTake();rec.on=true}
  swIdx=0;swPlaying=true;
  if(swRec)say("Playing and recording, "+swSeq.length+" beats at "+st.bpm+" beats per minute, on "+(st.perc?KITS[st.kit][1]:instName())+". Press Enter again to stop.");
- else say("Playing, "+swSeq.length+" beats at "+st.bpm+" beats per minute, on "+(st.perc?KITS[st.kit][1]:instName())+". Press Enter again to stop, or Backslash then Enter to play and record.");
+ else say("Playing, "+swSeq.length+" beats at "+st.bpm+" beats per minute, on "+(st.perc?KITS[st.kit][1]:instName())+". Press Enter again to stop, or Control Enter to play and record.");
  swTick()}
 function swStop(auto){
  if(swTimer){clearTimeout(swTimer);swTimer=null}
  swPlaying=false;allOff();
  rec.on=false;
- if(!swRec){say((auto?"Playback finished.":"Playback stopped.")+" Press Backslash then Enter to play and record it, or keep editing the notation.");return}
+ if(!swRec){say((auto?"Playback finished.":"Playback stopped.")+" Press Control Enter to play and record it, or keep editing the notation.");return}
  if(rec.frames<2000){say("Playback finished, but the recording is too short to save.");return}
  naming.on=true;naming.buf="";
  say((auto?"Playback finished":"Playback stopped")+" and recorded, "+recDur()+" seconds. Type a name for the recording, then Enter to save it as an MP3, or Escape to discard it.")}
@@ -441,11 +479,11 @@ function swBrowse(d){
  i=i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length;
  const c=list[i];swDel=c.name;
  swSeq=c.seq.map(it=>({...it}));st.bank=c.bank;st.inst=c.inst;st.perc=c.perc;st.kit=c.kit;st.bpm=c.bpm;st.taal=c.taal;apply();showNow();
- say("Loaded "+c.name+", "+c.seq.length+" notes, on "+(c.perc?KITS[c.kit][1]:BANKS[c.bank]+" instrument "+(c.inst+1))+", "+c.bpm+" beats per minute. Press Enter to play and record, or Backslash then Delete twice to delete it.")}
+ say("Loaded "+c.name+", "+c.seq.length+" notes, on "+(c.perc?KITS[c.kit][1]:BANKS[c.bank]+" instrument "+(c.inst+1))+", "+c.bpm+" beats per minute. Press Enter to play and record, or Control Delete twice to delete it.")}
 function swDelIdx(list){const i=list.findIndex(c=>c.name===swDel);return i<0?0:i}
 function swDelete(){
  if(swDel===null){say("Open a saved composition with Backslash then Left bracket or Backslash then Right bracket first.");return}
- if(swDelete.armed!==swDel){swDelete.armed=swDel;say("Press Backslash then Delete again to delete "+swDel+". Anything else cancels.");return}
+ if(swDelete.armed!==swDel){swDelete.armed=swDel;say("Press Control Delete again to delete "+swDel+". Anything else cancels.");return}
  const list=swComps().filter(c=>c.name!==swDel);swPut(list);
  say("Deleted "+swDel+". "+(list.length?list.length+" compositions remain.":"No compositions remain."));
  swDelete.armed=null;swDel=null}
@@ -483,38 +521,27 @@ function onKey(e,down){
   if(c==="Backquote"||c==="Backslash"){e.preventDefault();if(e.repeat)return;if(st.ih)say((c==="Backquote"?"Backtick":"Backslash")+". Press the next key.");leaderArm(c);tick(c==="Backquote"?660:990);return}
   if(st.ih&&ihPlain(e,c))return}
  if(st.ih&&!down&&!e.__syn)return;
- if(e.ctrlKey||e.altKey||e.metaKey){if(!down||!e.__syn)return;
+ if(st.ih&&!e.__syn&&down){e.preventDefault();say(CD[c]||'That Control combination does nothing in the app.');return}
+ if(e.ctrlKey||e.altKey||e.metaKey){if(!down)return;
   if(e.ctrlKey&&!e.altKey){let h=true;
    if(c==="ArrowLeft"){st.trans=Math.max(-12,st.trans-1);apply();sayF("Transpose "+st.trans)}
    else if(c==="ArrowRight"){st.trans=Math.min(12,st.trans+1);apply();sayF("Transpose "+st.trans)}
    else if(c==="ArrowUp"){st.vol=Math.min(127,st.vol+8);apply();sayF("Volume "+st.vol)}
    else if(c==="ArrowDown"){st.vol=Math.max(8,st.vol-8);apply();sayF("Volume "+st.vol)}
-   else if(/^Digit[1-8]$/.test(c)&&(+c.slice(5)-1)<CNT(st.bank)){st.inst=+c.slice(5)-1;st.perc=false;apply();say(describe())}
    else if(c==="KeyS"){saveTake("mp3")}
-   else if(c==="KeyE"){saveTake("wav")}
    else if(c==="KeyP"){togglePlay()}
-   else if(c==="KeyL"){setMode((st.mode+1)%4)}
-   else if(c==="KeyR"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else{st.raga=(st.raga+1)%RAGAS.length;say("Raga "+RAGAS[st.raga].n+": "+RAGAS[st.raga].sar);showNow()}}
-   else if(c==="KeyT"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else{st.raga=(st.raga+RAGAS.length-1)%RAGAS.length;say("Raga "+RAGAS[st.raga].n+": "+RAGAS[st.raga].sar);showNow()}}
    else if(c==="KeyA"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else{st.alankar=(st.alankar+1)%ALANKARS.length;if(st.patMode===1){startPat(1)}else{say(ALANKARS[st.alankar].n)}}}
-   else if(c==="KeyG"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===1){stopPat();say("Alankar stopped.")}else{startPat(1)}}
-   else if(c==="KeyO"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===2){stopPat();say("Aroh avaroh loop off.")}else{startPat(2)}}
-   else if(c==="KeyK"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===3){stopPat();say("Swar sadhana off.")}else{startPat(3)}}
-   else if(c==="KeyF"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===4){stopPat();say("Call and response off.")}else{startPat(4)}}
    else if(c==="KeyI"){st.trainer=!st.trainer;say(st.trainer?("Tempo trainer on. During alankar or aroh avaroh, the tempo rises by 5 every two rounds, up to 200."):("Tempo trainer off. Tempo stays "+st.bpm+"."))}
-   else if(c==="KeyD"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(drone.g){stopDrone();say("Tanpura drone off.")}else{startDrone();say(droneInfo()+". On. Backslash then D stops it.")}}
    else if(c==="KeyY"){if(st.mode===1){st.droneSa=(st.droneSa+1)%12;if(drone.g)startDrone();say(droneInfo())}else{say("That works in Practice mode. Press Backtick then O to switch modes.")}}
-   else if(c==="KeyH"){if(st.mode===1){st.droneSa=(st.droneSa+11)%12;if(drone.g)startDrone();say(droneInfo())}else{say("That works in Practice mode. Press Backtick then O to switch modes.")}}
-   else if(c==="KeyU"){if(st.mode===1){st.droneAcc=st.droneAcc===7?4:st.droneAcc===4?-1:7;if(drone.g)startDrone();say(droneInfo())}else{say("That works in Practice mode. Press Backtick then O to switch modes.")}}
    else if(c==="KeyM"){if(st.mode===3){if(lessonSrc){stopSwLesson(true)}else{playSwLesson()}}else if(st.mode!==2){say("That works in Learning or Swarlipi mode. Press Backtick then O to switch modes.")}else if(lessonSrc){stopLesson(true)}else{playLesson()}}
-   else if(c==="KeyN"){if(st.mode===3){st2.swLesson=(st2.swLesson+1)%SWLESSONS.length;playSwLesson()}else if(st.mode!==2){say("That works in Learning or Swarlipi mode. Press Backtick then O to switch modes.")}else{st.lesson=(st.lesson+1)%curLessons().length;playLesson()}}
    else if(c==="KeyV"){if(st.mode===3){st2.swLesson=(st2.swLesson+SWLESSONS.length-1)%SWLESSONS.length;playSwLesson()}else if(st.mode!==2){say("That works in Learning or Swarlipi mode. Press Backtick then O to switch modes.")}else{st.lesson=(st.lesson+curLessons().length-1)%curLessons().length;playLesson()}}
    else if(c==="Enter"){if(st.mode!==3){say("That works in Swarlipi mode. Press Backtick then O to switch modes.")}else{if(swPlaying)swStop(false);else swStart(true)}}
    else if(c==="BracketLeft"){if(st.mode!==3){say("That works in Swarlipi mode. Press Backtick then O to switch modes.")}else swBrowse(-1)}
    else if(c==="BracketRight"){if(st.mode!==3){say("That works in Swarlipi mode. Press Backtick then O to switch modes.")}else swBrowse(1)}
    else if(c==="Delete"){if(st.mode!==3){say("That works in Swarlipi mode. Press Backtick then O to switch modes.")}else swDelete()}
-   else if(c==="KeyJ"){if(st.mode!==2){say("That works in Learning mode. Press Backtick then O to switch modes.")}else{const d=e.shiftKey?-1:1;st.series=(st.series+d+SERIES.length)%SERIES.length;st.lesson=0;say("Series "+(st.series+1)+" of "+SERIES.length+", "+SERIES[st.series][0]+". "+curLessons().length+" lessons.");playLesson()}}
    else if(c==="KeyB"){if(st.mode===3){playSwLesson()}else if(st.mode!==2){say("That works in Learning or Swarlipi mode. Press Backtick then O to switch modes.")}else{playLesson()}}
+      else if(/^Digit[1-8]$/.test(c)&&(+c.slice(5)-1)<CNT(st.bank)){st.inst=+c.slice(5)-1;st.perc=false;apply();sayF(describe())}
+   else if(c==="KeyE"){saveTake("wav")}   else if(c==="KeyL"){setMode((st.mode+1)%5)}   else if(c==="KeyR"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else{st.raga=(st.raga+1)%RAGAS.length;say("Raga "+RAGAS[st.raga].n+": "+RAGAS[st.raga].sar);showNow()}}   else if(c==="KeyT"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else{st.raga=(st.raga+RAGAS.length-1)%RAGAS.length;say("Raga "+RAGAS[st.raga].n+": "+RAGAS[st.raga].sar);showNow()}}   else if(c==="KeyG"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===1){stopPat();say("Alankar stopped.")}else{startPat(1)}}   else if(c==="KeyO"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===2){stopPat();say("Aroh avaroh loop off.")}else{startPat(2)}}   else if(c==="KeyK"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===3){stopPat();say("Swar sadhana off.")}else{startPat(3)}}   else if(c==="KeyF"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(st.patMode===4){stopPat();say("Call and response off.")}else{startPat(4)}}   else if(c==="KeyD"){if(st.mode!==1){say("That works in Practice mode. Press Backtick then O to switch modes.")}else if(drone.g){stopDrone();say("Tanpura drone off.")}else{startDrone();say(droneInfo()+". On. Ctrl+D stops it.")}}   else if(c==="KeyH"){if(st.mode===1){st.droneSa=(st.droneSa+11)%12;if(drone.g)startDrone();say(droneInfo())}else{say("That works in Practice mode. Press Backtick then O to switch modes.")}}   else if(c==="KeyU"){if(st.mode===1){st.droneAcc=st.droneAcc===7?4:st.droneAcc===4?-1:7;if(drone.g)startDrone();say(droneInfo())}else{say("That works in Practice mode. Press Backtick then O to switch modes.")}}   else if(c==="KeyN"){if(st.mode===3){st2.swLesson=(st2.swLesson+1)%SWLESSONS.length;playSwLesson()}else if(st.mode!==2){say("That works in Learning or Swarlipi mode. Press Backtick then O to switch modes.")}else{st.lesson=(st.lesson+1)%curLessons().length;playLesson()}}   else if(c==="KeyJ"){if(st.mode!==2){say("That works in Learning mode. Press Backtick then O to switch modes.")}else{const d=e.shiftKey?-1:1;st.series=(st.series+d+SERIES.length)%SERIES.length;st.lesson=0;say("Series "+(st.series+1)+" of "+SERIES.length+", "+SERIES[st.series][0]+". "+curLessons().length+" lessons.");playLesson()}}
    else h=false;
    if(h)e.preventDefault();}
   return}
@@ -528,7 +555,7 @@ function onKey(e,down){
   if(!st.perc&&st.bank>=18){const cv=customOn(st.bank,n);if(cv)held.set(c,{cv});return}
   const ch=st.perc?9:0;held.set(c,{ch,n});synth.noteOn(ch,n,100);return}
  if(e.repeat&&!/^Arrow|^Page/.test(c))return;
- if(/^F\d+$/.test(c)&&!e.__syn)return;
+ if(/^F(1|2|3|5|6|7|11|12)$/.test(c)&&!e.__syn)return;
  let h=true;
  switch(c){
   case"ArrowLeft":st.oct=Math.max(-4,st.oct-1);apply();sayF("Octave "+(st.oct>=0?"plus ":"minus ")+Math.abs(st.oct));break;
@@ -537,16 +564,16 @@ function onKey(e,down){
     if(st.perc){st.kit=(st.kit+d+KITS.length)%KITS.length}else{st.inst=(st.inst+d+CNT(st.bank))%CNT(st.bank)}
     apply();sayF(st.perc?KITS[st.kit][1]:("Instrument "+(st.inst+1)+", "+instName()));break}
   case"PageUp":case"PageDown":{const d=c==="PageDown"?1:-1;st.bank=(st.bank+d+NBANKS)%NBANKS;st.inst=0;st.perc=false;apply();sayF("Bank "+(st.bank+1)+" of "+NBANKS+", "+BANKS[st.bank]+". Instrument 1, "+instName());break}
-  case"F1":st.help=!st.help;if(st.help){$('help').focus();say("Keys table. Use your screen reader to read the table. Press Backtick then H again to return.")}else{$('status').focus();say("Back to playing. "+describe())}break;
+  case"F1":setMode(4);break;
   case"F2":if(TAALS[st.taal].loop){say("This is a real recording. The tempo cannot be changed.");break}st.bpm=Math.max(30,st.bpm-5);showNow();sayF("Tempo "+st.bpm+" beats per minute");break;
   case"F3":if(TAALS[st.taal].loop){say("This is a real recording. The tempo cannot be changed.");break}st.bpm=Math.min(300,st.bpm+5);showNow();sayF("Tempo "+st.bpm+" beats per minute");break;
   case"F4":if(st.playing){stopTaal();showNow();say("Taal stopped")}else{startTaal();showNow();say(TAALS[st.taal].loop?("Playing "+taalInfo()):(taalInfo()+", started"))}break;
-  case"F5":case"F6":{const d=c==="F6"?1:-1;st.taal=(st.taal+d+TAALS.length)%TAALS.length;step=0;if(st.playing&&TAALS[st.taal].loop){stopTaal();showNow();say(taalInfo()+". Stopped. Press Backtick then T to start.")}else{showNow();say(taalInfo()+(st.playing?", playing":""))}break}
+  case"F5":case"F6":{const d=c==="F6"?1:-1;st.taal=(st.taal+d+TAALS.length)%TAALS.length;step=0;if(st.playing&&TAALS[st.taal].loop){stopTaal();showNow();say(taalInfo()+". Stopped. Press F4 to start.")}else{showNow();say(taalInfo()+(st.playing?", playing":""))}break}
   case"F7":st.perc=!st.perc;allOff();apply();say(st.perc?"Percussion mode on. "+KITS[st.kit][1]:"Percussion mode off. "+describe());break;
   case"F8":case"F9":{const d=c==="F9"?1:-1;st.kit=(st.kit+d+KITS.length)%KITS.length;apply();sayF(KITS[st.kit][1]);break}
-  case"F10":st.speech=!st.speech;if(!st.speech&&speechOk)speechSynthesis.cancel();say("Built-in voice "+(st.speech?"on":"off"));break;
+  case"F10":st.voice=!st.voice;if(!st.voice){stopVoice();if(speechOk)speechSynthesis.cancel()}say(st.voice?"Self-voicing on. The app now speaks every announcement in Marathi.":"Self-voicing off. Only your screen reader speaks.");break;
   case"F11":{if(playSrc)togglePlay();
-   if(rec.on){rec.on=false;say("Recording stopped, "+recDur()+" seconds. Press Backtick then M to save it as an MP3, Backtick then W for a WAV file, or Backtick then L to play it.")}
+   if(rec.on){rec.on=false;say("Recording stopped, "+recDur()+" seconds. Press Control S to save it as an MP3, Backtick then W for a WAV file, or Control P to play it.")}
    else{resetTake();rec.on=true;say("Recording started. Everything you play is recorded. Press Backtick then R again to stop.")}break}
   case"F12":say(describe()+". Octave "+st.oct+", transpose "+st.trans+", volume "+st.vol+". "+taalInfo()+", "+(st.playing?"playing":"stopped")+(rec.on?". Recording, "+recDur()+" seconds":""));break;
   case"Escape":allOff();if(pa.on){pa.on=false;clearTimeout(pa.t);say("All notes off. Play along stopped.");break}say("All notes off");break;
@@ -557,20 +584,31 @@ window.addEventListener('keydown',e=>onKey(e,true));
 window.addEventListener('keyup',e=>onKey(e,false));
 window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();stopLesson(false)}});
 buildHelp();
-(function(){const B=[["Next instrument","ArrowUp"],["Previous instrument","ArrowDown"],["Next bank","PageDown"],["Previous bank","PageUp"],["Octave down","ArrowLeft"],["Octave up","ArrowRight"],["Start or stop taal","F4"],["Previous taal","F5"],["Next taal","F6"],["Tempo down","F2"],["Tempo up","F3"],["Percussion mode on or off","F7"],["Previous kit","F8"],["Next kit","F9"],["Say status","F12"],["All notes off","Escape"],["Keys table","F1"],["Record start or stop","F11"],["Switch mode (Live, Practice, Learning, Swarlipi)","KeyL"]];
+const LG=c=>()=>leaderRun('Backquote',{code:c,shiftKey:false});
+const LB=(c,sh)=>()=>leaderRun('Backslash',{code:c,shiftKey:!!sh});
+(function(){const B=[["Next instrument","ArrowUp"],["Previous instrument","ArrowDown"],["Next bank","PageDown"],["Previous bank","PageUp"],["Octave down","ArrowLeft"],["Octave up","ArrowRight"],["Start or stop taal","F4"],["Previous kit","F8"],["Next kit","F9"],["All notes off","Escape"]];
  const fake=code=>({code,__syn:true,ctrlKey:false,altKey:false,metaKey:false,repeat:false,preventDefault(){}});
  B.forEach(([t,c])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>onKey(fake(c),true);$('ctlbtns').appendChild(b)});
+ [['Previous taal',LG('Comma')],['Next taal',LG('Period')],['Tempo down',LG('Minus')],['Tempo up',LG('Equal')],['Percussion mode on or off',LG('KeyP')],['Say status',LG('KeyS')],['Keys table',LG('KeyH')],['Record start or stop',LG('KeyR')],['Switch mode',LG('KeyO')],['Save recording as WAV',LG('KeyW')],['MIDI keyboard on or off',LG('KeyD')]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('ctlbtns').appendChild(b)});
+ [['Keep recording in this browser',LG('KeyK')],['Previous kept recording',LG('BracketLeft')],['Next kept recording',LG('BracketRight')],['Delete kept recording',LG('Delete')]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('recbtns').appendChild(b)});
  const names=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sharp","B","C high"];
- LOWER.slice(0,13).forEach((c,i)=>{const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label','Play '+names[i]);b.onclick=()=>{onKey(fake(c),true);setTimeout(()=>onKey(fake(c),false),700)};$('notebtns').appendChild(b)});
+ LOWER.slice(0,13).forEach((c,i)=>{const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label','Play '+names[i]);b.tabIndex=-1;b.onclick=()=>{onKey(fake(c),true);setTimeout(()=>onKey(fake(c),false),700)};$('notebtns').appendChild(b)});
  [['Test my sound',()=>FN.testSound()],['Sticky sustain on or off',()=>FN.toggleSticky()],['Input help on or off',()=>FN.toggleIH()],['Reset octave and transpose',()=>onKey({code:'Home',repeat:false,__syn:true,preventDefault(){}},true)]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;$('ctlbtns').appendChild(b)});
  const v=document.createElement('button');v.textContent='Volume up';v.onclick=()=>onKey({code:'ArrowUp',__syn:true,ctrlKey:true,altKey:false,metaKey:false,repeat:false,preventDefault(){}},true);$('ctlbtns').appendChild(v);
  const w=document.createElement('button');w.textContent='Volume down';w.onclick=()=>onKey({code:'ArrowDown',__syn:true,ctrlKey:true,altKey:false,metaKey:false,repeat:false,preventDefault(){}},true);$('ctlbtns').appendChild(w);
- [["Save recording as MP3","KeyS"],["Save recording as WAV","KeyE"],["Play recording or stop","KeyP"],["Switch mode (Live, Practice, Learning, Swarlipi)","KeyL"]].forEach(([t,c,sh])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>onKey({code:c,__syn:true,ctrlKey:true,shiftKey:!!sh,altKey:false,metaKey:false,repeat:false,preventDefault(){}},true);$('ctlbtns').appendChild(b)});
- const MK=(arr,target,ctrl)=>arr.forEach(([t,c,sh])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>onKey({code:c,__syn:true,ctrlKey:ctrl,shiftKey:!!sh,altKey:false,metaKey:false,repeat:false,preventDefault(){}},true);$(target).appendChild(b)});
- MK([["Swarlipi: play preview","Enter"],["Swarlipi: rest","Space"],["Swarlipi: delete last note","Backspace"]],'pbtns3',false);
- MK([["Swarlipi: play and record","Enter"],["Swarlipi: previous saved composition","BracketLeft"],["Swarlipi: next saved composition","BracketRight"],["Swarlipi: delete opened composition","Delete"],["Swarlipi: play or stop help lesson","KeyM"],["Swarlipi: next help lesson","KeyN"],["Swarlipi: previous help lesson","KeyV"],["Swarlipi: repeat help lesson","KeyB"]],'pbtns3',true);
- MK([["Practice: next raga","KeyR"],["Practice: previous raga","KeyT"],["Practice: next alankar","KeyA"],["Practice: start or stop alankar","KeyG"],["Practice: aroh avaroh loop","KeyO"],["Practice: swar sadhana","KeyK"],["Practice: call and response","KeyF"],["Practice: tempo trainer","KeyI"],["Practice: tanpura drone on or off","KeyD"],["Practice: drone sa up","KeyY"],["Practice: drone sa down","KeyH"],["Practice: drone companion note","KeyU"]],'pbtns1',true);
- MK([["Learning: play or stop lesson","KeyM"],["Learning: next lesson","KeyN"],["Learning: previous lesson","KeyV"],["Learning: next series","KeyJ"],["Learning: previous series","KeyJ","shift"],["Learning: repeat lesson","KeyB"]],'pbtns2',true);
+ [["Save recording as MP3","KeyS"],["Play recording or stop","KeyP"]].forEach(([t,c,sh])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>onKey({code:c,__syn:true,ctrlKey:true,shiftKey:!!sh,altKey:false,metaKey:false,repeat:false,preventDefault(){}},true);$('ctlbtns').appendChild(b)});
+ const MK=(arr,target,ctrl)=>arr.forEach(([t,c,sh])=>{const b=document.createElement('button');b.textContent=t;b.onclick=ctrl==='B'?LB(c,sh):()=>onKey({code:c,__syn:true,ctrlKey:ctrl,shiftKey:!!sh,altKey:false,metaKey:false,repeat:false,preventDefault(){}},true);$(target).appendChild(b)});
+ MK([["Swarlipi: play preview","Enter"],["Swarlipi: rest","Space"],["Swarlipi: delete last note","Backspace"]],'swedit',false);
+ MK([["Swarlipi: play and record","Enter"]],'swedit',true);
+ MK([["Swarlipi: previous saved composition","BracketLeft"],["Swarlipi: next saved composition","BracketRight"],["Swarlipi: delete opened composition","Delete"]],'swcomp',true);
+ MK([["Swarlipi: play or stop help lesson","KeyM"],["Swarlipi: previous help lesson","KeyV"],["Swarlipi: repeat help lesson","KeyB"]],'swhelp',true);
+ MK([["Swarlipi: next help lesson","KeyN"]],'swhelp','B');
+ MK([["Practice: next alankar","KeyA"],["Practice: tempo trainer","KeyI"]],'pbtns1',true);
+ MK([["Practice: next raga","KeyR"],["Practice: previous raga","KeyT"],["Practice: start or stop alankar","KeyG"],["Practice: aroh avaroh loop","KeyO"],["Practice: swar sadhana","KeyK"],["Practice: call and response","KeyF"],["Practice: play along on or off","KeyP"],["Practice: repeat play-along note","KeyL"]],'pbtns1','B');
+ MK([["Practice: drone sa up","KeyY"]],'dronebtns',true);
+ MK([["Practice: tanpura drone on or off","KeyD"],["Practice: drone sa down","KeyH"],["Practice: drone companion note","KeyU"]],'dronebtns','B');
+ MK([["Learning: play or stop lesson","KeyM"],["Learning: previous lesson","KeyV"],["Learning: repeat lesson","KeyB"]],'pbtns2',true);
+ MK([["Learning: next lesson","KeyN"],["Learning: next series","KeyJ"],["Learning: previous series","KeyJ","shift"]],'pbtns2','B');
 })();
 window.__alan=()=>ALANKARS[st.alankar].seq;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
 async function init(){
@@ -590,9 +628,9 @@ async function init(){
   synth.controllerChange(14,7,100);synth.programChange(14,0);const rs=loadSettings();apply();if(rs&&rs.mode)setMode(rs.mode,true);st.loaded=true;
   const tap=ctx.createScriptProcessor(4096,2,2);tap.onaudioprocess=ev=>{if(rec.on){const a=ev.inputBuffer;rec.chunks.push([new Float32Array(a.getChannelData(0)),new Float32Array(a.getChannelData(1))]);rec.frames+=a.length}};
   master.connect(tap);tap.connect(ctx.destination);
-  setInterval(()=>{if(rec.on&&recDur()>=1200){rec.on=false;say("Recording stopped automatically at 20 minutes. Press Backtick then M to save it as an MP3.")}},2000);
+  setInterval(()=>{if(rec.on&&recDur()>=1200){rec.on=false;say("Recording stopped automatically at 20 minutes. Press Control S to save it as an MP3.")}},2000);
   if(ctx.state!=='running')ctx.resume();
-  $('status').focus();setTimeout(()=>say("Musical Keyboard ready. "+describe()+". "+(rs?"Restored your settings. ":"")+"Press Backtick then H for the keys table."),1100);
+  $('status').focus();vpreload(['mode.live','mode.practice','mode.learning','mode.swarlipi','w.octave','w.transpose','w.volume','w.tempo']);setTimeout(()=>say("Musical Keyboard ready. "+describe()+". "+(rs?"Restored your settings. ":"")+"Press Backtick then H for the keys table."),1100);
   try{[72,76,79].forEach((n,i)=>{setTimeout(()=>{synth.noteOn(0,n,90);setTimeout(()=>synth.noteOff(0,n),i===2?700:220)},i*170)})}catch(e){}
  }catch(err){$('status').textContent='Error: '+err.message;$('alert').textContent='Error loading sounds: '+err.message}
 }
