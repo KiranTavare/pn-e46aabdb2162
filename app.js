@@ -222,6 +222,9 @@ function droneInfo(){return "Tanpura drone. Sa is "+NN[(48+st.droneSa)%12]+". Co
 const PAGES=['playing.html','practice.html'];
 const PAGE={playing:0,practice:1}[document.body.dataset.page]||0;
 let BOUNCE=false;try{if(!sessionStorage.getItem('mkHome')){sessionStorage.setItem('mkHome','1');BOUNCE=true;location.replace('index.html')}}catch(e){}
+function goBack(){if(window.__hp){window.__hp=null;say("Picker closed. You are back in "+MODES[st.mode]+" mode.");return}
+ const L=SUBS[st.mode];if(L&&subSt[st.mode]>0){subSet(st.mode,0);return}
+ say("Going back to Home.");goHome()}
 function goHome(){location.href='index.html'}
 function goPage(i){if(i===st.mode){say(MODES[i]+" mode. You are already here.");return}location.href=PAGES[i]}
 function pageExtra(){return st.mode===1?("Singing practice. Raga "+RAGAS[st.raga].n+". Alt Shift F and G change the raga, Alt Shift Q and E choose the exercise, Alt Shift Enter starts everything."):"Free playing."}
@@ -255,6 +258,7 @@ function taalInfo(){const t=TAALS[st.taal];if(t.loop)return t.n+", a real tabla 
 
 const ASL=[
 ["Backspace","goHome","Back to Home",null],
+["Backquote","goBack","Go back one step. Closes a picker, then returns to the first section, then to Home. On the list of keys it returns to where you came from",null],
 ["Digit1","modeJump1","Open Playing mode",null],
 ["Digit2","modeJump2","Open Practice mode",null],
 ["KeyM","modeCycle","Switch between Playing mode and Practice mode",null],
@@ -309,16 +313,16 @@ const ASL=[
 ["KeyA","instPick","Playing: jump to an instrument by number. Type 1 to 128, then Enter (numbers 13 to 99 go at once). Escape cancels. Main instruments have direct keys: Control Alt plus a letter, listed on the keys page",[0]],
 ["Digit3","fxPick","Playing: all sound effects on one key. Press, then one key: R reverb, C chorus, V vibrato, S sticky sustain, D percussion mode, N next drum kit, B previous drum kit, Z all effects off. Escape cancels",[0]]];;
 const OLDCTRL={KeyS:"That moved. Alt Shift S saves the recording as an MP3.",KeyP:"That moved. Alt Shift P plays the recording.",KeyA:"That moved. Alt Shift E chooses the next exercise in Practice mode.",KeyI:"That moved. Alt Shift Z is the tempo trainer.",KeyY:"That moved. Alt Shift Y raises the drone sa.",Enter:"That moved. Alt Shift Enter starts the singing practice in Practice mode.",BracketLeft:"That moved. Alt Shift Left bracket opens the previous kept recording.",BracketRight:"That moved. Alt Shift Right bracket opens the next kept recording.",Delete:"That moved. Alt Shift Delete deletes the kept recording."};
-const OLDF={F1:"That moved. Alt Shift Slash opens the list of keys.",F2:"That moved. Alt Shift Minus lowers the tempo.",F3:"That moved. Alt Shift Equals raises the tempo.",F4:"That moved. Alt Shift T starts or stops the taal.",F5:"That moved. Alt Shift Comma chooses the previous taal.",F6:"That moved. Alt Shift Period chooses the next taal.",F7:"That moved. Alt Shift D switches percussion.",F8:"That moved. Alt Shift B chooses the previous kit.",F9:"That moved. Alt Shift N chooses the next kit.",F10:"That key is not used any more.",F11:"That moved. Alt Shift R starts or stops recording.",F12:"That moved. Alt Shift I says the status."};
-function asRun(e,c){if(e.repeat)return;st.pick=null;pickBuf="";let g=null,other=null;
+const FMAP={F1:"Slash",F2:"Minus",F3:"Equal",F4:"KeyT",F5:"Comma",F6:"Period",F7:"KeyD",F8:"KeyB",F9:"KeyN",F11:"KeyR",F12:"KeyI"};
+function asRun(e,c){if(e.repeat||e.__asr)return;e.__asr=1;if(c&&c.indexOf("Shift")===0||st.pick)window.__hp=st.pick;st.pick=null;pickBuf="";let g=null,other=null;
  for(const r of ASL){if(r[0]!==c)continue;if(!r[3])g=r;else if(r[3].indexOf(st.mode)>=0){g=r;break}else if(!other)other=r}
  if(!g&&!other){say("No command on that key. Alt Shift Slash opens the list of keys.");return}
  if(!g&&other){if(st.ih){say(other[2]+".")}else say("That works in "+[...new Set(ASL.filter(r=>r[0]===c&&r[3]).flatMap(r=>r[3]))].map(i=>MODES[i]).join(" or ")+" mode. Alt Shift "+(other[3][0]+1)+" opens it.");return}
  if(st.ih){if(g[1]==='toggleIH'||g[1]==='openKeys'){FN[g[1]](e)}else say(g[2]+".");return}
  FN[g[1]](e)}
-function openKeys(){location.href='keys.html'}
+function openKeys(){try{sessionStorage.setItem('mkPrev',PAGES[st.mode])}catch(e){}location.href='keys.html'}
 
-const FN={instPick:()=>pickStart("inst"),fxPick:()=>pickStart("fx"),testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
+const FN={goBack:()=>goBack(),instPick:()=>pickStart("inst"),fxPick:()=>pickStart("fx"),testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
 modeJump1:()=>goPage(0),modeJump2:()=>goPage(1),modeCycle:()=>goPage((st.mode+1)%MODES.length),goHome:()=>goHome(),sectionCycle:()=>sectionCycle(),
 statusNow:()=>statusNow(),tempoDown:()=>tempoBy(-1),tempoUp:()=>tempoBy(1),transDown:()=>transBy(-1),transUp:()=>transBy(1),volDown:()=>volBy(-1),volUp:()=>volBy(1),pauseAll:()=>pauseAll(),
 recToggle:()=>recToggle(),harmToggle:()=>pvToggle('harmOn','Harmonium','f_onharm'),tabToggle:()=>pvToggle('tabOn','Tabla','f_ontab'),
@@ -599,7 +603,7 @@ function onKey(e,down){
  if(st.pick&&!e.__syn&&!e.altKey&&!e.ctrlKey&&!e.metaKey){if(down){e.preventDefault();if(!e.repeat)pickKey(c)}return}
  if(!e.__syn&&down&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
   if(c==="Backquote"||c==="Backslash"){e.preventDefault();if(!e.repeat)say("The command keys changed. Now hold Alt and Shift together, then press one key. Alt Shift Slash opens the list of keys.");return}
-  if(/^F\d{1,2}$/.test(c)){e.preventDefault();if(!e.repeat)say(OLDF[c]||"The F keys are not used anymore. Hold Alt and Shift, then press one key for commands.");return}
+  if(/^F\d{1,2}$/.test(c)){e.preventDefault();if(e.repeat)return;const fm=FMAP[c];if(fm){if(e.shiftKey||e.ctrlKey||e.altKey||e.metaKey)return;asRun(e,fm)}else say(c+" is not used. Alt Shift Slash opens the list of keys.");return}
   if(st.ih&&ihPlain(e,c))return}
  if(st.ih&&!down&&!e.__syn)return;
  if(st.ih&&!e.__syn&&down&&e.altKey&&e.shiftKey){e.preventDefault();asRun(e,c);return}
@@ -642,7 +646,7 @@ window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();
  PB("Reset octave and transpose","Home",'ctlbtns');
  [["Keep recording in this browser","KeyK"],["Previous kept recording","BracketLeft"],["Next kept recording","BracketRight"],["Delete kept recording","Delete"]].forEach(([t,c])=>AB(t,c,'recbtns'));
  const names=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sharp","B","C high"];
- const ib=$('instbtns');if(ib){INSTS.forEach(r=>{const b=document.createElement('button');b.textContent=r[1].split(',')[0];b.setAttribute('aria-label','Switch to '+r[1]);b.onclick=()=>setInst(r[2],r[3],r[1]);ib.appendChild(b)});
+ const bb=$('backbtn');if(bb)bb.onclick=()=>{window.__hp=st.pick;st.pick=null;pickBuf='';goBack()};const ib=$('instbtns');if(ib){INSTS.forEach(r=>{const b=document.createElement('button');b.textContent=r[1].split(',')[0];b.setAttribute('aria-label','Switch to '+r[1]);b.onclick=()=>setInst(r[2],r[3],r[1]);ib.appendChild(b)});
  const lb=document.createElement('label');lb.textContent='Instrument number 1 to 128 ';const inp=document.createElement('input');inp.type='number';inp.min=1;inp.max=128;inp.id='instnum';inp.onkeydown=e=>e.stopPropagation();inp.onkeyup=e=>e.stopPropagation();lb.appendChild(inp);ib.appendChild(lb);
  const go=document.createElement('button');go.textContent='Go to number';go.onclick=()=>jumpNum(+inp.value);ib.appendChild(go)}
  const fb=$('fxbtns');if(fb){[["Reverb on or off",()=>fxToggle("rev")],["Chorus on or off",()=>fxToggle("cho")],["Vibrato on or off",()=>fxToggle("vib")],["All effects off",()=>fxAllOff()]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;fb.appendChild(b)})}
