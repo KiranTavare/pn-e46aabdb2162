@@ -4,12 +4,13 @@
 <style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;background:#fff;color:#000;font-size:20px}
 h1{font-size:28px}ul{line-height:2.2}a{font-size:24px;font-weight:bold}</style></head>
 <body>
-<h1 id="ph" tabindex="-1">Musical Keyboard</h1>
-<p>Choose a section. Everywhere in the app, hold Alt and Shift together, then press one key: 1 Live, 2 Practice, 3 Learning, Slash the list of keys, Backspace this Home page.</p>
+<h1 id="ph" tabindex="-1">Musical Keyboard - Home</h1>
+<div id="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Home. Alt Shift 1 opens Playing mode, Alt Shift 2 opens Practice mode, Alt Shift Slash opens the list of keys.</div>
+<p>Choose a mode. Everywhere in the app, hold Alt and Shift together, then press one key: 1 Playing mode, 2 Practice mode, Slash the list of keys, Backspace Home.</p>
 <ul>
-<li><a href="live.html">Live playing</a> - play the keyboard, taal, recording</li>
-<li><a href="practice.html">Practice</a> - singing practice: drone, taal and exercises play by themselves while you sing</li>
-<li><a href="learning.html">Learning</a> - audio lessons in Marathi</li>
-<li><a href="keys.html">Shortcut keys</a> - the full list of keys</li>
+<li><a id="l1" href="playing.html">Playing mode</a> - play the keyboard, taal, recording</li>
+<li><a id="l2" href="practice.html">Practice mode</a> - singing practice: tanpura, tabla and harmonium play by themselves while you sing, and you can record your singing</li>
+<li><a id="l3" href="keys.html">Shortcut keys</a> - the full list of keys</li>
 </ul>
+<script src="home.js"></script>
 </body></html>

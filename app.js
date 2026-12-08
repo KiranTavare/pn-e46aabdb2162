@@ -40,8 +40,8 @@ const TAALS=[
  {n:"Deepchandi",b:14,sub:1,p:"X H . X X E . T E . X X H ."},
  {n:"Khemta",b:6,sub:1,p:"X X E T E X"},
  {n:"Ada Chautal",b:14,sub:2,p:"H . E E H . N . T . N . K . E . E E H . N . H . H . N ."},
- {n:"Rock four four (GM drums)",b:4,sub:2,p:"Bh h Sh h Bh h Sh h"},
- {n:"Waltz three four (GM drums)",b:3,sub:1,p:"Bh h h"},
+ {n:"Chautaal",b:12,sub:1,p:"X X H N E X H N E K G K"},
+ {n:"Dhamar",b:14,sub:1,p:"K H N H N X . G E N E N N ."},
  {n:"Teentaal, real tabla recording",b:16,sub:1,loop:"loops/teentaal.mp3"},
  {n:"Kherwa, real tabla recording",b:8,sub:1,loop:"loops/kherwa.mp3"}
 ];
@@ -59,7 +59,6 @@ function instName(){return st.bank>=16?BANKS[st.bank]:GM[prog()]}
 function describe(){const base=st.perc?("Percussion mode, "+KITS[st.kit][1]):("Bank "+(st.bank+1)+", "+BANKS[st.bank]+". Instrument "+(st.inst+1)+" of "+CNT(st.bank)+", "+instName());
  if(st.mode===1)return "Practice mode. Raga "+RAGAS[st.raga].n+(st.patMode===1?". Alankar playing":st.patMode===2?". Aroh avaroh loop on":st.patMode===3?". Swar sadhana on":st.patMode===4?". Call and response on":"")+". "+base;
  if(st.mode===4)return "Keys table";
- if(st.mode===2)return "Learning mode. "+lessonLabel()+". "+base;
  return base}
 function showNow(){if(st.loaded)saveSettings();$('now').textContent=describe()+". Octave "+(st.oct>=0?"+":"")+st.oct+", transpose "+st.trans+", volume "+st.vol+". Taal "+TAALS[st.taal].n+" at "+st.bpm+" beats per minute, "+(st.playing?"playing":"stopped")+"."}
 function apply(){if(!st.ready)return;synth.controllerChange(0,0,st.bank===16?100:0);synth.programChange(0,st.bank===16?0:prog());synth.controllerChange(0,7,st.vol);
@@ -98,7 +97,7 @@ async function saveTake(kind,name){if(rec.frames<2000){say("Nothing to save. Alt
   else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
    say("Saving "+fname+" ("+Math.round(blob.size/1024)+" KB). On Windows it is stored in the Downloads folder, in Musical Keyboard. In a browser it is downloaded or the browser asks where to save.")}
  }catch(err){say("Save failed: "+err.message)}}
-let playSrc=null,playT0=0,lesT0=0;
+let playSrc=null,playT0=0;
 function togglePlay(){if(playSrc){playSrc.onended=null;try{playSrc.stop()}catch(e){}playSrc=null;say("Playback stopped");return}
  if(rec.frames<2000){say("Nothing to play. Alt Shift R records first.");return}
  const [L,R]=collectTake();const b=ctx.createBuffer(2,Math.max(1,L.length),ctx.sampleRate);b.getChannelData(0).set(L);b.getChannelData(1).set(R);
@@ -128,8 +127,8 @@ function customOn(b,n){const S=SAMPB[b];
 function customOff(v){const t=ctx.currentTime;v.g.gain.setTargetAtTime(0,t,0.07);try{v.src.stop(t+0.5)}catch(e){}}
 const cvoices=new Map();
 function customAllOff(){for(const [n,v] of cvoices)customOff(v);cvoices.clear()}
-// v1.4: modes, ragas, alankars, tanpura drone, lesson series (25 series, 108 lessons)
-const MODES=["Live","Practice","Learning"];
+// modes, ragas, alankars, tanpura drone
+const MODES=["Playing","Practice"];
 const RAGAS=[
  {n:"No raga, all notes",sar:"all twelve notes",notes:null},
  {n:"Yaman",sar:"sa re ga ma sharp, pa dha ni",notes:[0,2,4,6,7,9,11]},
@@ -169,31 +168,6 @@ const ALANKARS=[
  {n:"Palta 6, knot of three",seq:[0,1,2,2,1,0,1,2,3,3,2,1,2,3,4,4,3,2,3,4,5,5,4,3,4,5,6,6,5,4,5,6,7,7,6,5]},
  {n:"Palta 7, sa home",seq:[1,0,2,0,3,0,4,0,5,0,6,0,7,0,7,7,0,6,0,5,0,4,0,3,0,2,0,1,0]},
  {n:"Palta 8, zigzag descent",seq:[7,5,6,4,5,3,4,2,3,1,2,0,0,2,1,3,2,4,3,5,4,6,5,7]}];
-const SERIES=[["App basics",[["l01","Welcome and the three modes"],["l02","The keys and the notes"],["l03","Choosing banks and instruments"],["l04","Playing the tabla"],["l05","Taals and tempo"],["l06","Recording your music"],["l07","Practice mode, ragas"],["l08","Practice mode, alankar and tanpura"],["l09","The piano family"],["l10","The bansuri"],["l11","The sitar"],["l12","The harmonium"]]],
-["Piano",[["p1","Meet the piano"],["p2","Sargam on piano"],["p3","Two octaves"],["p4","Your first song, Raghupati Raghava Raja Ram"],["p5","Playing in time"],["p6","The sustain pedal"],["p7","Two notes together"],["p8","Make your own tune"]]],
-["Harmonium",[["h1","Meet the harmonium"],["h2","Finding your sa"],["h3","Sargam on harmonium"],["h4","Accompanying a bhajan"],["h5","Alankar practice on harmonium"],["h6","Starting and ending a song"]]],
-["Bansuri",[["f1","Meet the bansuri"],["f2","One long breath"],["f3","The low octave"],["f4","Meend, gliding between notes"],["f5","Raghupati on bansuri"]]],
-["Guitar",[["g1","Meet the guitar"],["g2","Clean plucking"],["g3","Strumming"],["g4","A little tune in Bhoopali"]]],
-["Sitar",[["s1","Meet the sitar"],["s2","Listening to the whole note"],["s3","Sitar and raga"],["s4","Alaap, the slow opening"],["s5","Sitar with tabla"]]],
-["Tabla",[["t1","Meet the tabla"],["t2","Right hand bols"],["t3","Left hand, the baya"],["t4","Keherwa taal"],["t5","Dadra taal"],["t6","Tabla and piano together"]]],
-["Organ",[["o1","Meet the organ"],["o2","Chords on the organ"],["o3","Legato, joining the notes"],["o4","A small hymn"]]],
-["Bells and music box",[["b1","Meet the bell instruments"],["b2","Overlapping the notes"],["b3","Music box melody"]]],
-["Mallet instruments",[["ml1","Meet the mallet instruments"],["ml2","Clean strikes"],["ml3","A marimba melody"],["ml4","The vibraphone shimmer"]]],
-["Bass",[["bs1","Meet the bass"],["bs2","Bass on the beat"],["bs3","The bass ladder, sa ma pa"],["bs4","Bass styles"]]],
-["Violin family",[["vf1","Meet the violin family"],["vf2","Holding a long note"],["vf3","Joining the notes"],["vf4","The cello voice"],["vf5","Raghupati on violin"]]],
-["Harp",[["hp1","Meet the harp"],["hp2","Arpeggio, flowing water"],["hp3","A small dream"]]],
-["Ensembles and choir",[["en1","Meet the ensembles"],["en2","Ensembles stay behind the song"],["en3","Ensemble and piano together"]]],
-["Brass",[["br1","Meet the brass"],["br2","Short and strong"],["br3","A victory call"],["br4","Brass colours"]]],
-["Saxophone",[["sx1","Meet the saxophone"],["sx2","Soft beginnings"],["sx3","Talking in short phrases"],["sx4","Raghupati on saxophone"]]],
-["Clarinet and reeds",[["rd1","Meet the clarinet family"],["rd2","Clarinet agility"],["rd3","The oboe and the shehnai"],["rd4","A little tune on clarinet"]]],
-["Flutes of the world",[["fl1","Flutes of the world"],["fl2","The piccolo"],["fl3","The ocarina"],["fl4","One line, four flutes"]]],
-["Synth leads",[["sl1","Meet the synthesizer"],["sl2","A strong line"],["sl3","Finding your sound"]]],
-["Synth pads and soundscapes",[["sp1","Meet the pads"],["sp2","Pad chords"],["sp3","Sound effects and atmospheres"]]],
-["Folk instruments",[["fk1","Folk instruments of the world"],["fk2","A kalimba tune"],["fk3","The bagpipe"]]],
-["Hand percussion",[["pc1","Meet the hand percussion"],["pc2","Woodblock timekeeping"],["pc3","Taiko and steel drum"]]],
-["Drum kit",[["dk1","Meet the drum kit"],["dk2","Kick and snare"],["dk3","A new groove"],["dk4","Drums and bass together"]]]];
-function curLessons(){return SERIES[st.series][1]}
-function lessonLabel(){const L=curLessons();return "Series "+(st.series+1)+" of "+SERIES.length+", "+SERIES[st.series][0]+". Lesson "+(st.lesson+1)+" of "+L.length+", "+L[st.lesson][1]};
 function alanScale(){const R=RAGAS[st.raga];return R.notes||[0,2,4,5,7,9,11]}
 function alanNote(d){const sc=alanScale(),L=sc.length,base=48+12*st.oct+st.trans;return Math.max(0,Math.min(127,base+12*Math.floor(d/L)+sc[((d%L)+L)%L]))}
 let patTimer=null,patStep=0,phrase=[0,1,2,3];
@@ -246,19 +220,13 @@ function startDrone(){stopDrone();const g=ctx.createGain();g.gain.value=droneGai
  play()}
 function stopDrone(){if(drone.src){try{drone.src.stop()}catch(e){}drone.src=null}if(drone.g){const g=drone.g;drone.g=null;g.gain.setTargetAtTime(0,ctx.currentTime,0.15);setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}}
 function droneInfo(){return "Tanpura drone. Sa is "+NN[(48+st.droneSa)%12]+". Companion: "+(st.droneAcc===7?"pa":st.droneAcc===4?"ma":"none, only sa")}
-const lessonBufs={};let lessonSrc=null;
-async function loadLesson(i){const f="lessons/"+curLessons()[i][0]+".mp3";if(!lessonBufs[f]){try{const r=await fetch(f);if(r.ok)lessonBufs[f]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}}}
-function playLesson(){stopLesson(true);const i=st.lesson;const f="lessons/"+curLessons()[i][0]+".mp3";const b=lessonBufs[f];
- if(!b){say(lessonLabel()+". Loading.");st.wantLesson=true;loadLesson(i).then(()=>{if(st.wantLesson&&st.lesson===i)playLesson()});return}
- st.wantLesson=false;lesT0=ctx.currentTime;lessonSrc=ctx.createBufferSource();lessonSrc.buffer=b;lessonSrc.connect(master);
- lessonSrc.onended=()=>{lessonSrc=null;say("Lesson finished. Alt Shift L plays it again, Alt Shift N for the next lesson, Alt Shift J for the next series.")};
- lessonSrc.start();say(lessonLabel()+". Playing. Alt Shift L stops.")}
-function stopLesson(ann){if(lessonSrc){lessonSrc.onended=null;try{lessonSrc.stop()}catch(e){}lessonSrc=null;if(ann)say("Lesson stopped.")}st.wantLesson=false}
-const PAGES=['live.html','practice.html','learning.html'];
-const PAGE={live:0,practice:1,learning:2}[document.body.dataset.page]||0;
+
+const PAGES=['playing.html','practice.html'];
+const PAGE={playing:0,practice:1}[document.body.dataset.page]||0;
+let BOUNCE=false;try{if(!sessionStorage.getItem('mkHome')){sessionStorage.setItem('mkHome','1');BOUNCE=true;location.replace('index.html')}}catch(e){}
 function goHome(){location.href='index.html'}
-function goPage(i){if(i===st.mode){say(MODES[i]+" page. You are already here.");return}location.href=PAGES[i]}
-function pageExtra(){return st.mode===1?("Singing practice. Raga "+RAGAS[st.raga].n+". Alt Shift F and G change the raga, Alt Shift Q and E choose the exercise, Alt Shift Enter starts everything."):st.mode===2?(lessonLabel()+". Alt Shift L plays it."):"Free playing."}
+function goPage(i){if(i===st.mode){say(MODES[i]+" mode. You are already here.");return}location.href=PAGES[i]}
+function pageExtra(){return st.mode===1?("Singing practice. Raga "+RAGAS[st.raga].n+". Alt Shift F and G change the raga, Alt Shift Q and E choose the exercise, Alt Shift Enter starts everything."):"Free playing."}
 
 function noteFor(code){const i=KEYIDX[code];if(i===undefined)return -1;
  if(st.perc)return Math.max(27,Math.min(87,35+i+12*st.oct));
@@ -288,11 +256,10 @@ function stopTaal(){st.playing=false;stopLoop();if(timer){clearInterval(timer);t
 function taalInfo(){const t=TAALS[st.taal];if(t.loop)return t.n+", a real tabla recording by Rishi Verma at its own fixed tempo, looped. The tempo keys do not change it";return "Taal "+t.n+", "+t.b+" beats, "+st.bpm+" beats per minute"}
 
 const ASL=[
-["Backspace","goHome","Back to the Home page",null],
-["Digit1","modeJump1","Open the Live page",null],
-["Digit2","modeJump2","Open the Practice page",null],
-["Digit3","modeJump3","Open the Learning page",null],
-["KeyM","modeCycle","Next page: Live, Practice, Learning",null],
+["Backspace","goHome","Back to Home",null],
+["Digit1","modeJump1","Open Playing mode",null],
+["Digit2","modeJump2","Open Practice mode",null],
+["KeyM","modeCycle","Switch between Playing mode and Practice mode",null],
 ["Slash","openKeys","Open the full list of keys",null],
 ["KeyX","toggleIH","Input help on or off: every key tells you what it does without doing it",null],
 ["KeyA","voiceToggle","Self-voicing on or off: the app speaks every announcement in Marathi",null],
@@ -308,7 +275,7 @@ const ASL=[
 ["KeyV","toggleSticky","Sticky sustain pedal on or off",null],
 ["KeyU","toggleMidi","MIDI keyboard on or off (Chrome and Edge)",null],
 ["KeyC","sectionCycle","Next section of this mode",null],
-["KeyR","recToggle","Start or stop recording. Live: everything you play. Practice: your voice from the microphone together with the backing",[0,1]],
+["KeyR","recToggle","Start or stop recording. Playing mode: everything you play. Practice mode: your voice from the microphone together with the backing",[0,1]],
 ["KeyP","playTake","Play the recording, or stop playback",[0,1]],
 ["KeyS","saveMp3","Save the recording as an MP3 file",[0,1]],
 ["KeyW","saveWav","Save the recording as a WAV file",[0,1]],
@@ -341,18 +308,13 @@ const ASL=[
 ["Digit4","micDown","Practice: microphone volume down",[1]],
 ["Digit5","micUp","Practice: microphone volume up",[1]],
 ["Digit6","repsCycle","Practice: change how many times the exercise repeats",[1]],
-["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]],
-["KeyL","lessonToggle","Learning: play or stop the lesson",[2]],
-["KeyN","lessonNext","Learning: next lesson",[2]],
-["KeyB","lessonPrev","Learning: previous lesson",[2]],
-["KeyJ","seriesNext","Learning: next series",[2]],
-["KeyF","seriesPrev","Learning: previous series",[2]]];
-const OLDCTRL={KeyS:"That moved. Alt Shift S saves the recording as an MP3.",KeyP:"That moved. Alt Shift P plays the recording.",KeyA:"That moved. Alt Shift E chooses the next exercise in Practice mode.",KeyI:"That moved. Alt Shift Z is the tempo trainer.",KeyY:"That moved. Alt Shift Y raises the drone sa.",KeyM:"That moved. Alt Shift L plays the lesson in Learning mode.",KeyV:"That moved. Alt Shift B goes to the previous lesson.",KeyB:"That moved. Alt Shift N goes to the next lesson.",Enter:"That moved. Alt Shift Enter starts the singing practice in Practice mode.",BracketLeft:"That moved. Alt Shift Left bracket opens the previous kept recording.",BracketRight:"That moved. Alt Shift Right bracket opens the next kept recording.",Delete:"That moved. Alt Shift Delete deletes the kept recording."};
+["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]]];;
+const OLDCTRL={KeyS:"That moved. Alt Shift S saves the recording as an MP3.",KeyP:"That moved. Alt Shift P plays the recording.",KeyA:"That moved. Alt Shift E chooses the next exercise in Practice mode.",KeyI:"That moved. Alt Shift Z is the tempo trainer.",KeyY:"That moved. Alt Shift Y raises the drone sa.",Enter:"That moved. Alt Shift Enter starts the singing practice in Practice mode.",BracketLeft:"That moved. Alt Shift Left bracket opens the previous kept recording.",BracketRight:"That moved. Alt Shift Right bracket opens the next kept recording.",Delete:"That moved. Alt Shift Delete deletes the kept recording."};
 const OLDF={F1:"That moved. Alt Shift Slash opens the list of keys.",F2:"That moved. Alt Shift Minus lowers the tempo.",F3:"That moved. Alt Shift Equals raises the tempo.",F4:"That moved. Alt Shift T starts or stops the taal.",F5:"That moved. Alt Shift Comma chooses the previous taal.",F6:"That moved. Alt Shift Period chooses the next taal.",F7:"That moved. Alt Shift D switches percussion.",F8:"That moved. Alt Shift B chooses the previous kit.",F9:"That moved. Alt Shift N chooses the next kit.",F10:"That moved. Alt Shift A switches self-voicing.",F11:"That moved. Alt Shift R starts or stops recording.",F12:"That moved. Alt Shift I says the status."};
 function asRun(e,c){if(e.repeat)return;let g=null,other=null;
  for(const r of ASL){if(r[0]!==c)continue;if(!r[3])g=r;else if(r[3].indexOf(st.mode)>=0){g=r;break}else if(!other)other=r}
  if(!g&&!other){say("No command on that key. Alt Shift Slash opens the list of keys.");return}
- if(!g&&other){if(st.ih){say(other[2]+".")}else say("That works on the "+[...new Set(ASL.filter(r=>r[0]===c&&r[3]).flatMap(r=>r[3]))].map(i=>MODES[i]).join(" or ")+" page. Alt Shift "+(other[3][0]+1)+" opens it.");return}
+ if(!g&&other){if(st.ih){say(other[2]+".")}else say("That works in "+[...new Set(ASL.filter(r=>r[0]===c&&r[3]).flatMap(r=>r[3]))].map(i=>MODES[i]).join(" or ")+" mode. Alt Shift "+(other[3][0]+1)+" opens it.");return}
  if(st.ih){if(g[1]==='toggleIH'||g[1]==='openKeys'){FN[g[1]](e)}else say(g[2]+".");return}
  FN[g[1]](e)}
 function openKeys(){location.href='keys.html'}
@@ -378,7 +340,7 @@ const VR0=[[/^Recording started: your voice/,()=>['p.rec.start']],[/^Recording s
 [/^(Tanpura|Harmonium|Tabla|Microphone) volume (\d+)/,m=>['p.vol.'+{Tanpura:'tanp',Harmonium:'harm',Tabla:'tab',Microphone:'mic'}[m[1]],'n.'+m[2]]],
 [/^Harmonium on/,()=>['p.on.harm']],[/^Harmonium off/,()=>['p.off.harm']],[/^Tabla on/,()=>['p.on.tab']],[/^Tabla off/,()=>['p.off.tab']],[/^Tanpura on/,()=>['p.on.tanp']],[/^Tanpura off/,()=>['a.droneoff']],
 [/^Repeat endlessly/,()=>['p.reps.endless']],[/^Repeat (\d+) times/,m=>['p.reps.n','n.'+m[1],'p.times']]];
-const VR=VR0.concat([[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mode.'+m[1].toLowerCase()]],
+const VR=VR0.concat([[/^Musical Keyboard, (Playing|Practice) mode/,m=>['mode.'+(m[1]==='Playing'?'live':'practice')]],[/^That works in Playing mode/,()=>['a.tw_live']],[/^That works in Practice mode/,()=>['a.tw_practice']],[/^(Playing|Practice) mode\. You are already here/,()=>['a.alreadyhere']],
 [/^All notes off/,()=>['a.alloff']],[/^Paused/,()=>['a.paused']],[/^Resumed/,()=>['a.resumed']],
 [/^Nothing is playing/,()=>['a.nothingplaying']],[/^Sound is working/,()=>['a.soundok']],
 [/^Singing practice stopped\. All notes off/,()=>['a.alloffsing']],[/^Singing practice stopped/,()=>['a.singoff']],[/^Singing practice started/,()=>['a.singon']],
@@ -391,7 +353,6 @@ const VR=VR0.concat([[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mo
 [/^Preparing /,()=>['a.preparing']],[/^Saving /,()=>['a.saving']],[/^Save failed/,()=>['a.savefail']],
 [/^Keep cancelled/,()=>['a.keepcancel']],[/^Kept /,()=>['a.kept']],[/^Could not keep/,()=>['a.keepfail']],
 [/^No kept recordings yet/,()=>['a.nokept']],[/^No kept recording is loaded/,()=>['a.nokeptloaded']],
-[/^Lesson stopped/,()=>['a.lessonstop']],[/^Lesson finished/,()=>['a.lessonfin']],
 [/^MIDI keyboard off/,()=>['a.midioff']],[/^MIDI access was not allowed/,()=>['a.mididenied']],[/^MIDI devices changed/,()=>['a.midichanged']],
 [/^Sticky sustain on/,()=>['a.stickyon']],[/^Sticky sustain off/,()=>['a.stickyoff']],
 [/^Self-voicing on/,()=>['a.selfvoiceon']],
@@ -400,10 +361,11 @@ const VR=VR0.concat([[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mo
 [/^Tempo trainer: (on|off)/i,m=>[m[1].toLowerCase()==='on'?'a.traineron':'a.traineroff']],
 [/^Percussion mode on/,()=>['a.percon']],[/^Percussion mode off/,()=>['a.percoff']],
 [/^Raga (.+?)(:|\.)/,m=>{const i=RAGAS.findIndex(r=>r.n===m[1]);return i>=0?['raga.'+i]:null}],
-[/^Taal (.+?)(,|\.)/,m=>{const i=TAALS.findIndex(r=>r.n===m[1]);return i>=0?['taal.'+i]:null}],
+[/^Taal /,()=>{return null}],
 [/^Bank (\d+),/,m=>{const i=+m[1]-1;return i>=0&&i<20?['bank.'+i]:null}],
 [/^(Tempo|Volume|Octave|Transpose) (-?\d+)/,m=>{const w={Tempo:'w.tempo',Volume:'w.volume',Octave:'w.octave',Transpose:'w.transpose'}[m[1]];let v=+m[2];const o=[w];if(v<0){o.push('w.minus');v=-v}if(v>100&&!(v<=300&&v%5===0))return null;o.push('n.'+v);return o}]]);
-function vmap(t){for(const [re,fn] of VR){const m=re.exec(t);if(m){const r=fn(m);if(r)return r}}return null}
+function vmap(t){const tm=/^Taal (.+)/.exec(t);if(tm){let bi=-1,bl=0;TAALS.forEach((r,i)=>{if(tm[1].startsWith(r.n)&&r.n.length>bl){bi=i;bl=r.n.length}});if(bi>=0)return['taal.'+bi]}
+ for(const [re,fn] of VR){const m=re.exec(t);if(m){const r=fn(m);if(r)return r}}return null}
 function sayV(ids,t,fast){say(t,fast);
  if(!st.voice||!ids||!ids.length)return;
  if(ids.some(id=>voice.buf[id]===false)){if(speechOk){speechSynthesis.cancel();try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}return}
@@ -414,20 +376,20 @@ function vnum(n){const out=[];if(n<0){out.push('w.minus');n=-n}
  out.push('n.'+n);return out}
 function vpreload(ids){ids.forEach(id=>{vclip(id)})}
 const FN={testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
-modeJump1:()=>goPage(0),modeJump2:()=>goPage(1),modeJump3:()=>goPage(2),modeCycle:()=>goPage((st.mode+1)%MODES.length),goHome:()=>goHome(),sectionCycle:()=>sectionCycle(),
+modeJump1:()=>goPage(0),modeJump2:()=>goPage(1),modeCycle:()=>goPage((st.mode+1)%MODES.length),goHome:()=>goHome(),sectionCycle:()=>sectionCycle(),
 voiceToggle:()=>voiceToggle(),statusNow:()=>statusNow(),tempoDown:()=>tempoBy(-1),tempoUp:()=>tempoBy(1),transDown:()=>transBy(-1),transUp:()=>transBy(1),volDown:()=>volBy(-1),volUp:()=>volBy(1),pauseAll:()=>pauseAll(),
 recToggle:()=>recToggle(),harmToggle:()=>pvToggle('harmOn','Harmonium','f_onharm'),tabToggle:()=>pvToggle('tabOn','Tabla','f_ontab'),
 harmDown:()=>pvVol('harm','Harmonium',-10,'f_vharm'),harmUp:()=>pvVol('harm','Harmonium',10,'f_vharm'),tabDown:()=>pvVol('tab','Tabla',-10,'f_vtab'),tabUp:()=>pvVol('tab','Tabla',10,'f_vtab'),
 tanpDown:()=>pvVol('tanp','Tanpura',-10,'f_vtanp'),tanpUp:()=>pvVol('tanp','Tanpura',10,'f_vtanp'),micDown:()=>pvVol('mic','Microphone',-10,'f_vmic'),micUp:()=>pvVol('mic','Microphone',10,'f_vmic'),repsCycle:()=>repsCycle(),
 playTake:()=>togglePlay(),saveMp3:()=>saveTake("mp3"),saveWav:()=>saveTake("wav"),taalToggle:()=>taalToggle(),taalPrev:()=>taalNav(-1),taalNext:()=>taalNav(1),percToggle:()=>percToggle(),kitNext:()=>kitNav(1),kitPrev:()=>kitNav(-1),
 ragaNext:()=>ragaNav(1),ragaPrev:()=>ragaNav(-1),exNext:()=>exGo(1),exPrev:()=>exGo(-1),saUp:()=>saNav(1),saDown:()=>saNav(-1),droneToggle:()=>droneToggle(),singToggle:()=>singToggle(),trainerToggle:()=>trainerToggle(),
-lessonToggle:()=>lessonToggle(),lessonNext:()=>lessonNav(1),lessonPrev:()=>lessonNav(-1),seriesNext:()=>seriesNav(1),seriesPrev:()=>seriesNav(-1)};
+};
 function sectionCycle(){const L=SUBS[st.mode];if(!L||L.length<2){say("This mode has one section only.");return}subSet(st.mode,(subSt[st.mode]+1)%L.length)}
 function tempoBy(d){if(TAALS[st.taal].loop){say("This is a real recording. The tempo cannot be changed.");return}st.bpm=Math.max(30,Math.min(300,st.bpm+5*d));showNow();sayF("Tempo "+st.bpm+" beats per minute")}
 function transBy(d){st.trans=Math.max(-12,Math.min(12,st.trans+d));apply();sayF("Transpose "+st.trans)}
 function volBy(d){st.vol=Math.max(8,Math.min(127,st.vol+8*d));apply();sayF("Volume "+st.vol)}
 function taalToggle(){if(st.playing){stopTaal();showNow();say("Taal stopped")}else{startTaal();showNow();say(TAALS[st.taal].loop?("Playing "+taalInfo()):(taalInfo()+", started"))}}
-function taalNav(d){st.taal=(st.taal+d+TAALS.length)%TAALS.length;step=0;if(st.playing&&TAALS[st.taal].loop){stopTaal();showNow();say(taalInfo()+". Stopped. Alt Shift T starts.")}else{showNow();say(taalInfo()+(st.playing?", playing":""))}}
+function taalNav(d){st.taal=(st.taal+d+TAALS.length)%TAALS.length;step=0;if(st.playing&&TAALS[st.taal].loop){stopTaal();showNow();say(taalInfo()+". Stopped. "+(st.mode===1?"Alt Shift Enter starts.":"Alt Shift T starts."))}else{showNow();say(taalInfo()+(st.playing?", playing":""))}}
 function percToggle(){st.perc=!st.perc;allOff();apply();say(st.perc?"Percussion mode on. "+KITS[st.kit][1]:"Percussion mode off. "+describe())}
 function kitNav(d){st.kit=(st.kit+d+KITS.length)%KITS.length;apply();sayF(KITS[st.kit][1])}
 function voiceToggle(){st.voice=!st.voice;if(!st.voice){stopVoice();if(speechOk)speechSynthesis.cancel()}say(st.voice?"Self-voicing on. The app now speaks every announcement in Marathi.":"Self-voicing off. Only your screen reader speaks.")}
@@ -446,7 +408,7 @@ async function pRecToggle(){
  if(playSrc)togglePlay();
  say("Asking for the microphone. If the browser asks, choose Allow.");
  const ok=await micStart();
- if(!ok){say("The microphone is not available. Allow microphone access for this page in the browser, then press Alt Shift R again.");return}
+ if(!ok){say("The microphone is not available. Allow microphone access for this app in the browser, then press Alt Shift R again.");return}
  resetTake();rec.on=true;if(!sing.on)singToggle();
  say("Recording started: your voice and the backing together. Use headphones so the backing does not leak into the microphone. Alt Shift R stops.")}
 function recToggle(){if(st.mode===1)return pRecToggle();if(playSrc)togglePlay();
@@ -456,9 +418,6 @@ function trainerToggle(){st.trainer=!st.trainer;say(st.trainer?("Tempo trainer o
 function ragaNav(d){st.raga=(st.raga+d+RAGAS.length)%RAGAS.length;say("Raga "+RAGAS[st.raga].n+": "+RAGAS[st.raga].sar);showNow()}
 function saNav(d){st.droneSa=(st.droneSa+d+12)%12;if(drone.g)startDrone();say(droneInfo())}
 function droneToggle(){if(drone.g){stopDrone();say("Tanpura drone off.")}else{startDrone();say(droneInfo()+". On. Alt Shift O stops it.")}}
-function lessonToggle(){if(lessonSrc){stopLesson(true)}else{playLesson()}}
-function lessonNav(d){st.lesson=(st.lesson+d+curLessons().length)%curLessons().length;playLesson()}
-function seriesNav(d){st.series=(st.series+d+SERIES.length)%SERIES.length;st.lesson=0;say("Series "+(st.series+1)+" of "+SERIES.length+", "+SERIES[st.series][0]+". "+curLessons().length+" lessons.");playLesson()}
 /* Singing practice: playback only. One key starts drone + taal + exercise together. */
 const sing={on:false};
 const EXS=ALANKARS.map((a,i)=>({t:1,i:i,n:a.n})).concat([{t:2,i:0,n:"Raga aroh avaroh"},{t:3,i:0,n:"Swar sadhana"}]);
@@ -474,14 +433,12 @@ function pauseAll(){if(pz.on){resumeAll();return}
  if(st.patMode){stopPat();any=true}sing.on=false;
  if(st.playing){stopTaal();any=true}
  if(drone.g){drone.g.gain.setTargetAtTime(0,ctx.currentTime,0.05);any=true}
- if(lessonSrc){pz.les={b:lessonSrc.buffer,off:ctx.currentTime-lesT0};stopLesson(false);any=true}
  if(playSrc){pz.play={b:playSrc.buffer,off:ctx.currentTime-playT0};playSrc.onended=null;try{playSrc.stop()}catch(e){}playSrc=null;any=true}
  if(!any){say("Nothing is playing.");return}
  pz.on=true;say("Paused. Alt Shift Space resumes.")}
 function resumeAll(){pz.on=false;
  if(pz.drone&&drone.g)drone.g.gain.setTargetAtTime(droneGain(),ctx.currentTime,0.05);
  if(pz.taal)startTaal();
- if(pz.les){const q=ctx.createBufferSource();q.buffer=pz.les.b;q.connect(master);q.onended=()=>{if(lessonSrc===q)lessonSrc=null};lessonSrc=q;lesT0=ctx.currentTime-pz.les.off;q.start(0,Math.max(0,pz.les.off))}
  if(pz.play){const q=ctx.createBufferSource();q.buffer=pz.play.b;q.connect(master);q.onended=()=>{if(playSrc===q){playSrc=null;say("Playback finished")}};playSrc=q;playT0=ctx.currentTime-pz.play.off;q.start(0,Math.max(0,pz.play.off))}
  if(pz.pat){startPat(pz.pat,null,true);if(pz.sing)sing.on=true}
  say("Resumed.")}
@@ -576,20 +533,6 @@ function loadSettings(){try{const o=JSON.parse(localStorage.getItem(SK)||'null')
  return {mode:n(o.mode,0,2,0)}}catch(e){return null}}
 window.addEventListener('beforeunload',e=>{if(rec.frames>=2000&&!rec.saved){e.preventDefault();e.returnValue=''}});
 
-/* Swarlipi help lessons (Marathi audio), mirrored on the Learning-mode patterns */
-const SWLESSONS=[["sw1","What swarlipi is"],["sw2","Typing the swaras"],["sw3","Taal and tempo"],["sw4","Swarlipi on every instrument"],["sw5","Preview and record"],["sw6","Saving and your saved compositions"]];
-function swLessonLabel(){return "Swarlipi help, lesson "+(st2.swLesson+1)+" of "+SWLESSONS.length+", "+SWLESSONS[st2.swLesson][1]}
-async function loadSwLesson(i){const f="lessons/"+SWLESSONS[i][0]+".mp3";if(!(f in lessonBufs)){try{const r=await fetch(f);lessonBufs[f]=r.ok?await ctx.decodeAudioData(await r.arrayBuffer()):null}catch(e){lessonBufs[f]=null}}}
-function playSwLesson(){stopSwLesson(true);const i=st2.swLesson;const f="lessons/"+SWLESSONS[i][0]+".mp3";const b=lessonBufs[f];
- if(b===null){say(swLessonLabel()+". The audio is not available in this build.");return}
- if(!b){say(swLessonLabel()+". Loading.");st2.wantSwLesson=true;loadSwLesson(i).then(()=>{if(st2.wantSwLesson&&st2.swLesson===i)playSwLesson()});return}
- st2.wantSwLesson=false;lesT0=ctx.currentTime;lessonSrc=ctx.createBufferSource();lessonSrc.buffer=b;lessonSrc.connect(master);
- lessonSrc.onended=()=>{lessonSrc=null;say("Lesson finished. Alt Shift M plays it again, Alt Shift N for the next help lesson.")};
- lessonSrc.start();say(swLessonLabel()+". Playing. Alt Shift M stops.")}
-function stopSwLesson(ann){if(lessonSrc){lessonSrc.onended=null;try{lessonSrc.stop()}catch(e){}lessonSrc=null;if(ann)say("Lesson stopped.")}st2.wantSwLesson=false}
-/* Swarlipi mode: type notation, play and record in one action, save named compositions */
-let swSeq=[],swOctNext=0,swPlaying=false,swRec=false,swTimer=null,swIdx=0,swDel=null;
-const st2={swLesson:0,wantSwLesson:false};
 const naming={on:false,buf:""};
 const SWSEMI=[0,2,4,5,7,9,11],SWNAME=["sa","re","ga","ma","pa","dha","ni"];
 function swComps(){try{return JSON.parse(localStorage.getItem("swarlipi.comps")||"[]")}catch(e){return[]}}
@@ -715,7 +658,7 @@ function onKey(e,down){
  if(h)e.preventDefault();}
 window.addEventListener('keydown',e=>onKey(e,true));
 window.addEventListener('keyup',e=>onKey(e,false));
-window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();stopLesson(false)}});
+window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();}});
 (function(){const ASK=c=>({code:c,__syn:true,ctrlKey:false,altKey:true,shiftKey:true,metaKey:false,repeat:false,preventDefault(){}});
  const fake=code=>({code,__syn:true,ctrlKey:false,altKey:false,metaKey:false,repeat:false,preventDefault(){}});
  const AB=(t,c,target)=>{const el=$(target);if(!el)return;const b=document.createElement('button');b.textContent=t;b.onclick=()=>onKey(ASK(c),true);el.appendChild(b)};
@@ -727,7 +670,7 @@ window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();
  const names=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sharp","B","C high"];
  const nbb=$('notebtns');if(nbb)LOWER.slice(0,13).forEach((c,i)=>{const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label','Play '+names[i]);b.tabIndex=-1;b.onclick=()=>{onKey(fake(c),true);setTimeout(()=>onKey(fake(c),false),700)};$('notebtns').appendChild(b)});
  [["Start or stop singing practice","Enter"],["Next exercise","KeyE"],["Previous exercise","KeyQ"],["Next raga","KeyG"],["Previous raga","KeyF"],["Drone sa up","KeyY"],["Drone sa down","KeyH"],["Tanpura drone on or off","KeyO"],["Tempo trainer on or off","KeyZ"],["Previous taal","Comma"],["Next taal","Period"],["Harmonium on or off","KeyD"],["Tabla on or off","KeyT"],["Harmonium volume down","KeyJ"],["Harmonium volume up","KeyL"],["Tabla volume down","KeyB"],["Tabla volume up","KeyN"],["Tanpura volume down","Semicolon"],["Tanpura volume up","Quote"],["Microphone volume down","Digit4"],["Microphone volume up","Digit5"],["Change repeat count","Digit6"],["Record my singing with the backing, start or stop","KeyR"],["Play the recording back","KeyP"],["Save recording as MP3","KeyS"],["Save recording as WAV","KeyW"],["Keep recording in my list","KeyK"],["Previous kept recording","BracketLeft"],["Next kept recording","BracketRight"],["Delete kept recording","Delete"]].forEach(([t,c])=>AB(t,c,'pbtns1'));
- [["Play or stop lesson","KeyL"],["Next lesson","KeyN"],["Previous lesson","KeyB"],["Next series","KeyJ"],["Previous series","KeyF"]].forEach(([t,c])=>AB(t,c,'pbtns2'));
+ 
 })();
 
 window.__alan=()=>ALANKARS[st.alankar].seq;window.__drone=drone;window.__vmap=vmap;window.vclip=vclip;window.__voice=voice;window.__sing=sing;window.__mic=mic;window.__pv=pv;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
@@ -761,10 +704,10 @@ function bindForm(){const f=id=>document.getElementById(id);if(!f('pf'))return;
  const mk=(id,label,key)=>{const d=document.createElement('div');d.innerHTML='<label><input type="checkbox" id="'+id+'" checked> '+label+' on</label>';f('pf').insertBefore(d,f('playbtn').parentNode);f(id).onchange=e=>{pv[key]=e.target.checked;if(key==='tanpOn'&&drone.g)drone.g.gain.setTargetAtTime(droneGain(),ctx.currentTime,0.05);applyTab();say(label+(e.target.checked?' on.':' off.'))}};
  mk('f_ontanp','Tanpura','tanpOn');mk('f_onharm','Harmonium','harmOn');mk('f_ontab','Tabla','tabOn');
  window.__syncForm=()=>{f('f_raga').value=st.raga;f('f_ex').value=st.ex;f('f_taal').value=st.taal;f('f_sa').value=st.droneSa;f('f_tempo').value=st.bpm;f('f_tempo_v').textContent=st.bpm;run()};
- {const _e=exGo,_r=ragaNav,_s=saNav,_t=taalNav;taalNav=function(d){_t(d);window.__syncForm()};exGo=function(d){_e(d);window.__syncForm()};ragaNav=function(d){_r(d);window.__syncForm()};saNav=function(d){_s(d);window.__syncForm()}}
+ {const _e=exGo,_r=ragaNav,_s=saNav,_t=taalNav,_tb=tempoBy;tempoBy=function(d){_tb(d);window.__syncForm()};taalNav=function(d){_t(d);window.__syncForm()};exGo=function(d){_e(d);window.__syncForm()};ragaNav=function(d){_r(d);window.__syncForm()};saNav=function(d){_s(d);window.__syncForm()}}
  setInterval(run,500)}
 
-async function init(){
+async function init(){if(BOUNCE)return;
  try{
   ctx=new (window.AudioContext||window.webkitAudioContext)();
   await ctx.audioWorklet.addModule('spessasynth_processor.min.js');
@@ -784,7 +727,7 @@ async function init(){
   setInterval(()=>{if(rec.on&&recDur()>=1200){rec.on=false;say("Recording stopped automatically at 20 minutes. Alt Shift S saves it as an MP3.")}},2000);
   st.mode=PAGE;
   if(ctx.state!=='running')ctx.resume();
-  $('status').focus();vpreload(['mode.live','mode.practice','mode.learning','mode.home','mode.keys','w.octave','w.transpose','w.volume','w.tempo']);setTimeout(()=>{say("Musical Keyboard, "+MODES[PAGE]+" page. "+(PAGE===0?describe()+". ":"")+pageExtra()+(rs?" Restored your settings.":"")+" Alt Shift Slash opens the list of keys, Alt Shift Backspace goes Home.");const h=$("ph"+PAGE);if(h)h.focus()},1100);
+  $('status').focus();vpreload(['mode.live','mode.practice','mode.home','mode.keys','w.octave','w.transpose','w.volume','w.tempo']);setTimeout(()=>{say("Musical Keyboard, "+MODES[PAGE]+" mode. "+(PAGE===0?describe()+". ":"")+pageExtra()+(rs?" Restored your settings.":"")+" Alt Shift Slash opens the list of keys, Alt Shift Backspace goes Home.");const h=$("ph"+PAGE);if(h)h.focus()},1100);
   try{[72,76,79].forEach((n,i)=>{setTimeout(()=>{synth.noteOn(0,n,90);setTimeout(()=>synth.noteOff(0,n),i===2?700:220)},i*170)})}catch(e){}
  }catch(err){$('status').textContent='Error: '+err.message;$('alert').textContent='Error loading sounds: '+err.message}
 }

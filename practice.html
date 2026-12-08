@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Musical Keyboard - Practice</title>
+<html lang="en"><head><meta charset="utf-8"><title>Musical Keyboard - Practice mode</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;background:#fff;color:#000;font-size:20px}
 h1{font-size:28px}#status{font-size:24px;font-weight:bold;border:3px solid #000;padding:10px;margin:10px 0}
 button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px}[hidden]{display:none}
 #pf div{margin:10px 0}#pf select,#pf input{font-size:20px;min-height:48px;min-width:280px}</style></head>
 <body role="application" data-page="practice">
-<h1 id="ph1" tabindex="-1">Practice - singing practice</h1>
+<h1 id="ph1" tabindex="-1">Practice mode - singing practice</h1>
 <p><a href="index.html">Back to Home</a> (Alt Shift Backspace)</p>
 <div id="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Loading sounds. Please wait.</div>
 <div id="sink" tabindex="-1" role="presentation" style="position:absolute;left:-9999px"></div>
@@ -17,7 +17,7 @@ button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px
 <div><label for="f_raga">Raga</label><br><select id="f_raga"></select></div>
 <div><label for="f_ex">Exercise</label><br><select id="f_ex"></select></div>
 <div><label for="f_taal">Taal</label><br><select id="f_taal"></select></div>
-<div><label for="f_tempo">Tempo in beats per minute: <span id="f_tempo_v">120</span></label><br><input id="f_tempo" type="range" min="40" max="240" step="5" value="120"></div>
+<div><label for="f_tempo">Tempo in beats per minute: <span id="f_tempo_v">120</span></label><br><input id="f_tempo" type="range" min="30" max="300" step="5" value="120"></div>
 <div><label for="f_sa">Sa, the base note of the tanpura</label><br><select id="f_sa"></select></div>
 <div><label for="f_acc">Tanpura companion note</label><br><select id="f_acc"><option value="7">Pa</option><option value="4">Ma</option><option value="0">Only Sa</option></select></div>
 <div><label for="f_vtanp">Tanpura volume</label><br><input id="f_vtanp" type="range" min="0" max="100" step="5" value="60"></div>
