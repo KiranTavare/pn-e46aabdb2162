@@ -1,0 +1,66 @@
+/* Generated from app.js data at build time. Do not edit by hand. */
+const NN=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sharp","B"];
+const KEYNAME=c=>c.replace("Key","").replace("Digit","").replace("Comma",",").replace("Period",".").replace("Semicolon",";").replace("Slash","/").replace("BracketLeft","[").replace("BracketRight","]").replace("Equal","=");
+
+const LOWER=["KeyZ","KeyS","KeyX","KeyD","KeyC","KeyV","KeyG","KeyB","KeyH","KeyN","KeyJ","KeyM","Comma","KeyL","Period","Semicolon","Slash"];
+const UPPER=["KeyQ","Digit2","KeyW","Digit3","KeyE","KeyR","Digit5","KeyT","Digit6","KeyY","Digit7","KeyU","KeyI","Digit9","KeyO","Digit0","KeyP","BracketLeft","Equal","BracketRight"];
+const DRUMS={35:"Bass Drum 2",36:"Bass Drum 1",37:"Side Stick",38:"Snare",39:"Hand Clap",40:"Electric Snare",41:"Low Floor Tom",42:"Closed Hi-hat",43:"High Floor Tom",44:"Pedal Hi-hat",45:"Low Tom",46:"Open Hi-hat",47:"Low-Mid Tom",48:"Hi-Mid Tom",49:"Crash Cymbal 1",50:"High Tom",51:"Ride Cymbal 1",52:"Chinese Cymbal",53:"Ride Bell",54:"Tambourine",55:"Splash Cymbal",56:"Cowbell",57:"Crash Cymbal 2",58:"Vibraslap",59:"Ride Cymbal 2",60:"Hi Bongo",61:"Low Bongo",62:"Mute Hi Conga",63:"Open Hi Conga",64:"Low Conga",65:"High Timbale",66:"Low Timbale",67:"High Agogo",68:"Low Agogo",69:"Cabasa",70:"Maracas",71:"Short Whistle",72:"Long Whistle",73:"Short Guiro",74:"Long Guiro",75:"Claves",76:"Hi Wood Block",77:"Low Wood Block",78:"Mute Cuica",79:"Open Cuica",80:"Mute Triangle",81:"Open Triangle"};
+const TABLAK=[["Dha",["ghe1","na"]],["Ke",["ke1"]],["Na",["na"]],["Te",["te1"]],["Ge",["ghe1"]],["Dhin",["ghe1","tun1"]],["Tun",["tun1"]],["Te ne",["te_ne"]],["Ge soft",["ghe2"]],["Dha soft",["ghe2","na"]],["Dhec",["dhec"]],["Te soft",["te2"]],["Ge hard",["ghe3"]],["Tas",["tas1"]],["Ge",["ghe4"]],["Te m",["te_m"]],["Na open",["na_o"]],["Dha hard",["ghe3","na"]],["Ke sharp",["ke2"]],["Na sharp",["na_s"]],["Ke",["ke3"]],["Dha",["ghe4","tun2"]],["Tun high",["tun2"]],["Tas",["tas2"]],["Dhin hard",["ghe3","tun2"]],["Ge",["ghe5"]],["Dha",["ghe5","na"]],["Tas",["tas3"]],["Dhin",["ghe5","tun1"]],["Re",["re"]],["Ge",["ghe6"]],["Dha",["ghe6","na"]],["Ge",["ghe7"]],["Dha",["ghe7","tun3"]],["Tun open",["tun3"]],["Dha open",["ghe8","na_o"]],["Ge open",["ghe8"]]];
+const ASL=[
+["Backspace","goHome","Back to the Home page",null],
+["Digit1","modeJump1","Open the Live page",null],
+["Digit2","modeJump2","Open the Practice page",null],
+["Digit3","modeJump3","Open the Learning page",null],
+["KeyM","modeCycle","Next page: Live, Practice, Learning",null],
+["Slash","openKeys","Open the full list of keys",null],
+["KeyX","toggleIH","Input help on or off: every key tells you what it does without doing it",null],
+["KeyA","voiceToggle","Self-voicing on or off: the app speaks every announcement in Marathi",null],
+["KeyI","statusNow","Say the current status",null],
+["Digit0","testSound","Test my sound: plays a short scale and says that sound is working",null],
+["Minus","tempoDown","Tempo down by 5",null],
+["Equal","tempoUp","Tempo up by 5",null],
+["ArrowLeft","transDown","Transpose down one semitone",null],
+["ArrowRight","transUp","Transpose up one semitone",null],
+["ArrowUp","volUp","Volume up",null],
+["ArrowDown","volDown","Volume down",null],
+["Space","pauseAll","Pause everything that is playing. Press again to resume",null],
+["KeyV","toggleSticky","Sticky sustain pedal on or off",null],
+["KeyU","toggleMidi","MIDI keyboard on or off (Chrome and Edge)",null],
+["KeyC","sectionCycle","Next section of this mode",null],
+["KeyR","recToggle","Start or stop recording. Records everything you play",[0]],
+["KeyP","playTake","Play the recording, or stop playback",[0]],
+["KeyS","saveMp3","Save the recording as an MP3 file",[0]],
+["KeyW","saveWav","Save the recording as a WAV file",[0]],
+["KeyK","keepTake","Keep the recording in this browser. You are asked for a name",[0]],
+["BracketLeft","takePrev","Previous kept recording. It loads, then Alt Shift P plays it",[0]],
+["BracketRight","takeNext","Next kept recording",[0]],
+["Delete","takeDel","Delete the loaded kept recording. Press twice to confirm",[0]],
+["KeyT","taalToggle","Start or stop the taal",[0]],
+["Comma","taalPrev","Previous taal",[0]],
+["Period","taalNext","Next taal",[0]],
+["KeyD","percToggle","Percussion mode on or off",[0]],
+["KeyN","kitNext","Next drum kit",[0]],
+["KeyB","kitPrev","Previous drum kit",[0]],
+["KeyG","ragaNext","Practice: next raga",[1]],
+["KeyF","ragaPrev","Practice: previous raga",[1]],
+["KeyE","exNext","Practice: next exercise",[1]],
+["KeyQ","exPrev","Practice: previous exercise",[1]],
+["KeyY","saUp","Practice: drone sa note up",[1]],
+["KeyH","saDown","Practice: drone sa note down",[1]],
+["KeyO","droneToggle","Practice: tanpura drone on or off",[1]],
+["Enter","singToggle","Practice: start or stop the singing practice. Drone, taal and exercise all start together",[1]],
+["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]],
+["KeyL","lessonToggle","Learning: play or stop the lesson",[2]],
+["KeyN","lessonNext","Learning: next lesson",[2]],
+["KeyB","lessonPrev","Learning: previous lesson",[2]],
+["KeyJ","seriesNext","Learning: next series",[2]],
+["KeyF","seriesPrev","Learning: previous series",[2]]];
+const KN=c=>c.replace(/^Key|^Digit/,'').replace("Minus","Minus").replace("Equal","Equals").replace("BracketLeft","Left bracket").replace("BracketRight","Right bracket").replace(/^Arrow(.*)$/,"$1 arrow").replace("Comma","Comma").replace("Slash","Slash");
+const ROWS=[["How commands work", "Hold Alt and Shift together, then press one key. Every command works this way."], ["Backtick and Backslash", "Not used anymore."], ["F keys (F1 to F12)", "Not used anymore."], ["Control with any key", "Not used anymore."], ["Z S X D C V G B H N J M , L . ; /", "Lower row of notes, white and black keys like a piano."], ["Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P [ = ]", "Upper row of notes, one octave higher."], ["Left and Right arrows", "Octave down and up."], ["Up and Down arrows", "Next and previous instrument in the bank (kit in percussion mode)."], ["Page Up and Page Down", "Next and previous bank, announced by name."], ["Space (hold)", "Sustain pedal."], ["Escape", "All notes off. Also stops the singing practice."], ["Home", "Reset octave and transpose to zero."]];
+const MODES=["Live","Practice","Learning"];
+function ASROWS(){return ASL.map(r=>["Alt Shift "+KN(r[0]),(r[3]?r[3].map(i=>MODES[i]).join(" or ")+" mode: ":"")+r[2]])}
+const tb=document.querySelector('#keys tbody');ROWS.concat(ASROWS()).forEach(r=>{const tr=document.createElement('tr');const a=document.createElement('td');const b=document.createElement('td');a.textContent=r[0];b.textContent=r[1];tr.appendChild(a);tr.appendChild(b);tb.appendChild(tr)});
+let m="Lower row, base C3: ";LOWER.forEach((c,i)=>m+=KEYNAME(c)+"="+NN[i%12]+(i>=12?" (next octave)":"")+"; ");m+=" Upper row, base C4: ";UPPER.forEach((c,i)=>m+=KEYNAME(c)+"="+NN[i%12]+"; ");document.getElementById('map').textContent=m;
+let d="With octave 0: ";[...LOWER,...UPPER].forEach((c,i)=>{const n=35+i;if(n<=81)d+=KEYNAME(c)+"="+DRUMS[n]+"; "});document.getElementById('drummap').textContent=d;
+let tm="";[...LOWER,...UPPER].forEach((c,i)=>tm+=KEYNAME(c)+"="+TABLAK[i][0]+"; ");document.getElementById('tablamap').textContent=tm;
+document.getElementById('ph').focus();
