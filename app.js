@@ -46,7 +46,7 @@ const TAALS=[
  {n:"Kherwa, real tabla recording",b:8,sub:1,loop:"loops/kherwa.mp3"}
 ];
 const $=id=>document.getElementById(id);
-const st={bank:0,inst:0,oct:0,trans:0,perc:false,kit:0,vol:100,bpm:120,taal:0,playing:false,speech:false,sustain:false,ready:false,help:false,mode:0,raga:0,alankar:0,alanPlay:false,patMode:0,ex:0,trainer:false,droneSa:0,droneAcc:7,lesson:0,series:0,wantLesson:false};
+const st={bank:0,inst:0,oct:0,trans:0,perc:false,kit:0,vol:100,voice:true,bpm:120,taal:0,playing:false,speech:false,sustain:false,ready:false,help:false,mode:0,raga:0,alankar:0,alanPlay:false,patMode:0,ex:0,trainer:false,droneSa:0,droneAcc:7,lesson:0,series:0,wantLesson:false};
 const sayF=t=>say(t,1);
 let ctx,synth,speechOk=('speechSynthesis' in window);
 function say(t,fast){const s=fast?$('alert'):$('status');s.textContent='';setTimeout(()=>{s.textContent=t},30);
