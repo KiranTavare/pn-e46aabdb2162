@@ -48,8 +48,10 @@ const TAALS=[
 const $=id=>document.getElementById(id);
 const st={bank:0,inst:0,oct:0,trans:0,perc:false,kit:0,vol:100,voice:true,bpm:120,taal:0,playing:false,speech:false,sustain:false,ready:false,help:false,mode:0,raga:0,alankar:0,alanPlay:false,patMode:0,ex:0,trainer:false,droneSa:0,droneAcc:7,lesson:0,series:0,wantLesson:false};
 const sayF=t=>say(t,1);
+const pv={mic:100,tanp:60,harm:80,tab:80,tanpOn:true,harmOn:true,tabOn:true,reps:0};
 let ctx,synth,speechOk=('speechSynthesis' in window);
 function say(t,fast){const s=fast?$('alert'):$('status');s.textContent='';setTimeout(()=>{s.textContent=t},30);
+ try{if(st.voice&&ctx&&typeof vmap==='function'){const ids=vmap(String(t));if(ids&&ids.length)vseq(ids);else stopVoice()}}catch(e){}
  if(st.speech&&speechOk){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
 const CNT=b=>b>=16?1:8;
 function prog(){return st.bank*8+st.inst}
@@ -65,7 +67,7 @@ function apply(){if(!st.ready)return;synth.controllerChange(0,0,st.bank===16?100
 function allOff(){if(!st.ready)return;synth.stopAll();held.clear();customAllOff();cvoices.clear();synth.controllerChange(0,64,0);synth.controllerChange(9,64,0);}
 const held=new Map();
 // v1.2: master output, recording, playable tabla, sitar and harmonium samplers
-let master=null;
+let master=null,voiceOut=null,tapNode=null;
 const rec={on:false,chunks:[],frames:0};
 function recDur(){return Math.round(rec.frames/(ctx?ctx.sampleRate:44100))}
 function resetTake(){rec.chunks=[];rec.frames=0;rec.saved=false}
@@ -119,7 +121,7 @@ function customOn(b,n){const S=SAMPB[b];
  if(!S.buffers){loadCustom(b);say(BANKS[b]+" loading. Try again in a moment.");return null}
  if(b===19){const [rt,f]=sampRoot(b,n),buf=S.buffers[f];if(!buf)return null;
   const src=ctx.createBufferSource();src.buffer=buf;src.playbackRate.value=Math.pow(2,(n-rt)/12);src.loop=true;src.loopStart=S.loop[0];src.loopEnd=Math.min(S.loop[1],buf.duration-0.15);
-  const g=ctx.createGain();g.gain.value=0;g.gain.setTargetAtTime(S.gain,ctx.currentTime,0.03);src.connect(g);g.connect(master);src.start();return{g,src,one:false}}
+  const g=ctx.createGain();g.gain.value=0;g.gain.setTargetAtTime(S.gain*(st.mode===1?(pv.harmOn?pv.harm/80:0):1),ctx.currentTime,0.03);src.connect(g);g.connect(master);src.start();return{g,src,one:false}}
  const [rt,f2]=sampRoot(b,n),buf2=S.buffers[f2];if(!buf2)return null;
  const src2=ctx.createBufferSource();src2.buffer=buf2;src2.playbackRate.value=Math.pow(2,(n-rt)/12);
  const g2=ctx.createGain();g2.gain.value=S.gain;src2.connect(g2);g2.connect(master);src2.start();return{g:g2,src:src2,one:true}}
@@ -196,11 +198,14 @@ function alanScale(){const R=RAGAS[st.raga];return R.notes||[0,2,4,5,7,9,11]}
 function alanNote(d){const sc=alanScale(),L=sc.length,base=48+12*st.oct+st.trans;return Math.max(0,Math.min(127,base+12*Math.floor(d/L)+sc[((d%L)+L)%L]))}
 let patTimer=null,patStep=0,phrase=[0,1,2,3];
 function patIv(){return Math.max(120,stepMs())}
-function patPlay(n,dur){if(st.bank>=18){const cv=customOn(st.bank,n);if(cv)setTimeout(()=>customOff(cv),dur)}
+function patPlay(n,dur){if(st.mode===1){window.__patHarm=(window.__patHarm||0)+1;const cv=customOn(19,n);if(cv){setTimeout(()=>customOff(cv),dur);return}}
+ if(st.bank>=18){const cv=customOn(st.bank,n);if(cv)setTimeout(()=>customOff(cv),dur)}
  else{synth.noteOn(0,n,100);setTimeout(()=>synth.noteOff(0,n),dur)}}
 function aroSeq(){const L=alanScale().length;const q=[];for(let i=0;i<L;i++)q.push(i);for(let i=L-2;i>0;i--)q.push(i);return q}
+function patLen(){if(st.patMode===1)return ALANKARS[st.alankar].seq.length;if(st.patMode===2)return aroSeq().length;return 0}
 function patTick(){
  if(!st.patMode)return;
+ if(st.mode===1&&pv.reps>0&&patLen()&&patStep>=pv.reps*patLen()){singToggle();say('The exercise is finished. Practice stopped.');return}
  const iv=patIv();
  if(st.patMode===1){const A=ALANKARS[st.alankar];patPlay(alanNote(A.seq[patStep%A.seq.length]),Math.min(700,iv*0.9));patStep++;
   if(st.trainer&&patStep%(2*A.seq.length)===0&&st.bpm<200){st.bpm+=5;say("Tempo trainer: "+st.bpm+" beats per minute.")}}
@@ -214,7 +219,7 @@ function patTick(){
   if(pos<4)patPlay(alanNote(phrase[pos]),Math.min(700,iv*0.9));
   patStep++}
  patTimer=setTimeout(patTick,st.patMode===3?(ph=>ph%2===0?4:1)(patStep%8)*iv:iv)}
-function startPat(m,ai,quiet){if(st.perc||st.bank===17){say("This practice needs a melodic instrument. Choose a melodic bank first.");return}
+function startPat(m,ai,quiet){if(st.mode!==1&&(st.perc||st.bank===17)){say("This practice needs a melodic instrument. Choose a melodic bank first.");return}
  stopPat();if(ai!=null)st.alankar=ai;st.patMode=m;patStep=0;
  if(!quiet){
  if(m===1)say(ALANKARS[st.alankar].n+", playing at "+st.bpm+" beats per minute. Alt Shift Enter stops.");
@@ -226,16 +231,20 @@ function startPat(m,ai,quiet){if(st.perc||st.bank===17){say("This practice needs
 function stopPat(){st.patMode=0;if(patTimer){clearTimeout(patTimer);patTimer=null}}
 function startAlan(){startPat(1)}
 function stopAlan(){if(st.patMode===1)stopPat();st.alanPlay=false}
-const drone={g:null,t:null,i:0};
-function startDrone(){stopDrone();const g=ctx.createGain();g.gain.value=0.16;const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=1100;f.connect(g);g.connect(master);drone.g=g;drone.i=0;
- const saMidi=48+st.droneSa;
- const seq=st.droneAcc===7?[7,-12,-12,0]:st.droneAcc===4?[5,-12,-12,0]:[-12,-12,0,0];
- const pluck=()=>{if(!drone.g)return;const m=saMidi+seq[drone.i%seq.length];drone.i++;const fr=440*Math.pow(2,(m-69)/12);const t=ctx.currentTime;
-  [0,4].forEach(det=>{const o=ctx.createOscillator();o.type="sawtooth";o.frequency.value=fr;o.detune.value=det-2;
-   const og=ctx.createGain();og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(0.5,t+0.015);og.gain.exponentialRampToValueAtTime(0.0008,t+2.4);
-   o.connect(og);og.connect(f);o.start(t);o.stop(t+2.5)})};
- pluck();drone.t=setInterval(pluck,1350)}
-function stopDrone(){if(drone.t){clearInterval(drone.t);drone.t=null}if(drone.g){const g=drone.g;drone.g=null;g.gain.setTargetAtTime(0,ctx.currentTime,0.15);setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}}
+const drone={g:null,src:null};
+const droneBufs={};
+function tanpFile(){return "loops/tanp"+st.droneSa+"_"+(st.droneAcc===7?"pa":st.droneAcc===4?"ma":"sa")+".mp3"}
+let packP={};
+function getPack(n){if(!packP[n])packP[n]=(async()=>{try{const [ri,rp]=await Promise.all([fetch(n+'.json'),fetch(n+'.pack')]);if(!ri.ok||!rp.ok)return null;return{idx:await ri.json(),buf:await rp.arrayBuffer()}}catch(e){return null}})();return packP[n]}
+async function packSlice(n,k){const p=await getPack(n);if(!p||!p.idx[k])return null;const [o,l]=p.idx[k];return p.buf.slice(o,o+l)}
+async function loadTanp(f){if(!droneBufs[f]){try{let ab=await packSlice('tanp',f);if(!ab){const r=await fetch(f);if(r.ok)ab=await r.arrayBuffer()}if(ab)droneBufs[f]=await ctx.decodeAudioData(ab)}catch(e){console.log("tanpura load error",f,e.message)}}}
+function droneGain(){return pv.tanpOn?0.5*pv.tanp/100:0}
+function startDrone(){stopDrone();const g=ctx.createGain();g.gain.value=droneGain();g.connect(master);drone.g=g;
+ const f=tanpFile();const b=droneBufs[f];
+ const play=()=>{if(drone.g!==g)return;const s=ctx.createBufferSource();s.buffer=droneBufs[f];s.loop=true;s.connect(g);s.start();drone.src=s};
+ if(!b){loadTanp(f).then(()=>{if(drone.g===g&&tanpFile()===f)play()});return}
+ play()}
+function stopDrone(){if(drone.src){try{drone.src.stop()}catch(e){}drone.src=null}if(drone.g){const g=drone.g;drone.g=null;g.gain.setTargetAtTime(0,ctx.currentTime,0.15);setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}}
 function droneInfo(){return "Tanpura drone. Sa is "+NN[(48+st.droneSa)%12]+". Companion: "+(st.droneAcc===7?"pa":st.droneAcc===4?"ma":"none, only sa")}
 const lessonBufs={};let lessonSrc=null;
 async function loadLesson(i){const f="lessons/"+curLessons()[i][0]+".mp3";if(!lessonBufs[f]){try{const r=await fetch(f);if(r.ok)lessonBufs[f]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}}}
@@ -261,17 +270,18 @@ function stepMs(){const t=TAALS[st.taal];return 60000/st.bpm/t.sub}
 const bufs={};
 async function loadTabla(){const names=["ghe1","ghe2","ghe3","ghe4","ghe5","ghe6","ghe7","ghe8","tun1","tun2","tun3","na","na_o","na_s","te1","te2","te_m","te_ne","ke1","ke2","ke3","tas1","tas2","tas3","dhec","re"];
  for(const n of names){if(bufs[n])continue;try{const r=await fetch('tabla/tabla_'+n+'.wav');bufs[n]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){console.log('tabla load error',n,e.message)}}}
-function sample(n,g,when){const b=bufs[n];if(!b)return false;const s=ctx.createBufferSource();s.buffer=b;const gn=ctx.createGain();gn.gain.value=g;s.connect(gn);gn.connect(master);s.start(when);return true}
+function tabMul(){return pv.tabOn?pv.tab/80:0}
+function sample(n,g,when){const b=bufs[n];if(!b)return false;const s=ctx.createBufferSource();s.buffer=b;const gn=ctx.createGain();gn.gain.value=g*tabMul();s.connect(gn);gn.connect(master);s.start(when);return true}
 function playStep(delay){const t=TAALS[st.taal];const toks=t.p.split(" ");const tok=toks[step%toks.length];
  if(tok!=="."){const when=ctx.currentTime+Math.max(0,delay)/1000;for(const ch of tok){
   if(SMP[ch]&&bufs[SMP[ch][0][0]]){SMP[ch].forEach(([n,g])=>sample(n,g*0.9,when))}
   else (STR[ch]||[]).forEach(([n,v])=>{setTimeout(()=>{synth.noteOn(14,n,v);setTimeout(()=>synth.noteOff(14,n),120)},Math.max(0,delay))})}}
  step=(step+1)%toks.length}
 function tick(){const now=performance.now();while(st.playing&&now+70>=nextT){playStep(nextT-now);nextT+=stepMs();if(nextT<now-500)nextT=now}}
-const loopBufs={};let loopSrc=null;
+const loopBufs={};let loopSrc=null,loopG=null;function applyTab(){if(loopG)loopG.gain.value=tabMul()}
 async function loadLoop(f){if(!loopBufs[f]){try{const r=await fetch(f);loopBufs[f]=await ctx.decodeAudioData(await r.arrayBuffer())}catch(e){console.log("loop load error",e.message)}}}
 function startLoop(f){const b=loopBufs[f];if(!b){say("Loading the recording. It starts in a moment.");loadLoop(f).then(()=>{if(st.playing&&TAALS[st.taal].loop===f)startLoop(f)});return}
- stopLoop();loopSrc=ctx.createBufferSource();loopSrc.buffer=b;loopSrc.loop=true;loopSrc.connect(master);loopSrc.start()}
+ stopLoop();loopSrc=ctx.createBufferSource();loopSrc.buffer=b;loopSrc.loop=true;const lg=ctx.createGain();lg.gain.value=tabMul();loopG=lg;loopSrc.connect(lg);lg.connect(master);loopSrc.start()}
 function stopLoop(){if(loopSrc){try{loopSrc.stop()}catch(e){}loopSrc=null}}
 function startTaal(){const t=TAALS[st.taal];if(t.loop){startLoop(t.loop);st.playing=true;return}st.playing=true;step=0;nextT=performance.now()+80;if(!timer)timer=setInterval(tick,8);}
 function stopTaal(){st.playing=false;stopLoop();if(timer){clearInterval(timer);timer=null}}
@@ -298,17 +308,17 @@ const ASL=[
 ["KeyV","toggleSticky","Sticky sustain pedal on or off",null],
 ["KeyU","toggleMidi","MIDI keyboard on or off (Chrome and Edge)",null],
 ["KeyC","sectionCycle","Next section of this mode",null],
-["KeyR","recToggle","Start or stop recording. Records everything you play",[0]],
-["KeyP","playTake","Play the recording, or stop playback",[0]],
-["KeyS","saveMp3","Save the recording as an MP3 file",[0]],
-["KeyW","saveWav","Save the recording as a WAV file",[0]],
-["KeyK","keepTake","Keep the recording in this browser. You are asked for a name",[0]],
-["BracketLeft","takePrev","Previous kept recording. It loads, then Alt Shift P plays it",[0]],
-["BracketRight","takeNext","Next kept recording",[0]],
-["Delete","takeDel","Delete the loaded kept recording. Press twice to confirm",[0]],
+["KeyR","recToggle","Start or stop recording. Live: everything you play. Practice: your voice from the microphone together with the backing",[0,1]],
+["KeyP","playTake","Play the recording, or stop playback",[0,1]],
+["KeyS","saveMp3","Save the recording as an MP3 file",[0,1]],
+["KeyW","saveWav","Save the recording as a WAV file",[0,1]],
+["KeyK","keepTake","Keep the recording in this browser. You are asked for a name",[0,1]],
+["BracketLeft","takePrev","Previous kept recording. It loads, then Alt Shift P plays it",[0,1]],
+["BracketRight","takeNext","Next kept recording",[0,1]],
+["Delete","takeDel","Delete the loaded kept recording. Press twice to confirm",[0,1]],
 ["KeyT","taalToggle","Start or stop the taal",[0]],
-["Comma","taalPrev","Previous taal",[0]],
-["Period","taalNext","Next taal",[0]],
+["Comma","taalPrev","Previous taal",[0,1]],
+["Period","taalNext","Next taal",[0,1]],
 ["KeyD","percToggle","Percussion mode on or off",[0]],
 ["KeyN","kitNext","Next drum kit",[0]],
 ["KeyB","kitPrev","Previous drum kit",[0]],
@@ -320,6 +330,17 @@ const ASL=[
 ["KeyH","saDown","Practice: drone sa note down",[1]],
 ["KeyO","droneToggle","Practice: tanpura drone on or off",[1]],
 ["Enter","singToggle","Practice: start or stop the singing practice. Drone, taal and exercise all start together",[1]],
+["KeyD","harmToggle","Practice: harmonium on or off",[1]],
+["KeyT","tabToggle","Practice: tabla on or off",[1]],
+["KeyJ","harmDown","Practice: harmonium volume down",[1]],
+["KeyL","harmUp","Practice: harmonium volume up",[1]],
+["KeyB","tabDown","Practice: tabla volume down",[1]],
+["KeyN","tabUp","Practice: tabla volume up",[1]],
+["Semicolon","tanpDown","Practice: tanpura volume down",[1]],
+["Quote","tanpUp","Practice: tanpura volume up",[1]],
+["Digit4","micDown","Practice: microphone volume down",[1]],
+["Digit5","micUp","Practice: microphone volume up",[1]],
+["Digit6","repsCycle","Practice: change how many times the exercise repeats",[1]],
 ["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]],
 ["KeyL","lessonToggle","Learning: play or stop the lesson",[2]],
 ["KeyN","lessonNext","Learning: next lesson",[2]],
@@ -331,7 +352,7 @@ const OLDF={F1:"That moved. Alt Shift Slash opens the list of keys.",F2:"That mo
 function asRun(e,c){if(e.repeat)return;let g=null,other=null;
  for(const r of ASL){if(r[0]!==c)continue;if(!r[3])g=r;else if(r[3].indexOf(st.mode)>=0){g=r;break}else if(!other)other=r}
  if(!g&&!other){say("No command on that key. Alt Shift Slash opens the list of keys.");return}
- if(!g&&other){if(st.ih){say(other[2]+".")}else say("That works on the "+other[3].map(i=>MODES[i]).join(" or ")+" page. Alt Shift "+(other[3][0]+1)+" opens it.");return}
+ if(!g&&other){if(st.ih){say(other[2]+".")}else say("That works on the "+[...new Set(ASL.filter(r=>r[0]===c&&r[3]).flatMap(r=>r[3]))].map(i=>MODES[i]).join(" or ")+" page. Alt Shift "+(other[3][0]+1)+" opens it.");return}
  if(st.ih){if(g[1]==='toggleIH'||g[1]==='openKeys'){FN[g[1]](e)}else say(g[2]+".");return}
  FN[g[1]](e)}
 function openKeys(){location.href='keys.html'}
@@ -341,15 +362,43 @@ const voice={on:true,buf:{},cur:null,pend:null,miss:0};
 function stopVoice(){if(voice.cur){const c=voice.cur;voice.cur=null;try{c.onended=null;c.stop()}catch(e){}}}
 async function vclip(id){const c=voice.buf[id];if(c!==undefined)return c;
  voice.buf[id]=null;
- try{const r=await fetch('clips/'+id+'.mp3');if(!r.ok)throw 0;const b=await ctx.decodeAudioData(await r.arrayBuffer());voice.buf[id]=b;return b}
+ try{let ab=await packSlice('clips',id);if(!ab){const r=await fetch('clips/'+id+'.mp3');if(!r.ok)throw 0;ab=await r.arrayBuffer()}const b=await ctx.decodeAudioData(ab);voice.buf[id]=b;return b}
  catch(e){voice.buf[id]=false;voice.miss++;return false}}
-function vplayBuf(b){return new Promise(res=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(master);voice.cur=src;
+function vplayBuf(b){return new Promise(res=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(voiceOut||master);voice.cur=src;
  src.onended=()=>{if(voice.cur===src)voice.cur=null;res(true)};try{src.start()}catch(e){res(false)}})}
 async function vseq(ids){const my=voice.pend=ids;stopVoice();
  for(const id of ids){if(voice.pend!==my)return;
   const b=await vclip(id);if(voice.pend!==my)return;
   if(b)await vplayBuf(b);if(voice.pend!==my)return}}
 /* sayV: announce with clips plus the same live-region text; TTS fallback when a clip is missing; never silent. */
+
+/* Map announcement text to the Marathi clips. Unmapped text is only shown/read through the live region. */
+const VR=[[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mode.'+m[1].toLowerCase()]],
+[/^All notes off/,()=>['a.alloff']],[/^Paused/,()=>['a.paused']],[/^Resumed/,()=>['a.resumed']],
+[/^Nothing is playing/,()=>['a.nothingplaying']],[/^Sound is working/,()=>['a.soundok']],
+[/^Singing practice stopped\. All notes off/,()=>['a.alloffsing']],[/^Singing practice stopped/,()=>['a.singoff']],[/^Singing practice started/,()=>['a.singon']],
+[/^Singing practice needs a melodic|^This practice needs a melodic/,()=>['a.singneedmel']],
+[/^Tanpura drone off/,()=>['a.droneoff']],[/^Taal stopped/,()=>['a.taalstop']],
+[/^Recording started/,()=>['a.recstart']],[/^Recording stopped automatically/,()=>['a.recauto']],[/^Recording stopped/,()=>['a.recstop']],
+[/^Nothing to play/,()=>['a.nothingplay']],[/^Nothing to save/,()=>['a.nothingsave']],[/^Nothing to keep/,()=>['a.nothingkeep']],
+[/^Stop the recording first/,()=>['a.stoprec']],[/^Playing the recording/,()=>['a.playrec']],
+[/^Playback finished, but/,()=>['a.playfinshort']],[/^Playback finished/,()=>['a.playfin']],[/^Playback stopped/,()=>['a.playstop']],
+[/^Preparing /,()=>['a.preparing']],[/^Saving /,()=>['a.saving']],[/^Save failed/,()=>['a.savefail']],
+[/^Keep cancelled/,()=>['a.keepcancel']],[/^Kept /,()=>['a.kept']],[/^Could not keep/,()=>['a.keepfail']],
+[/^No kept recordings yet/,()=>['a.nokept']],[/^No kept recording is loaded/,()=>['a.nokeptloaded']],
+[/^Lesson stopped/,()=>['a.lessonstop']],[/^Lesson finished/,()=>['a.lessonfin']],
+[/^MIDI keyboard off/,()=>['a.midioff']],[/^MIDI access was not allowed/,()=>['a.mididenied']],[/^MIDI devices changed/,()=>['a.midichanged']],
+[/^Sticky sustain on/,()=>['a.stickyon']],[/^Sticky sustain off/,()=>['a.stickyoff']],
+[/^Self-voicing on/,()=>['a.selfvoiceon']],
+[/^No command on that key/,()=>['a.nocmd']],[/^Octave and transpose reset/,()=>['a.octreset']],
+[/^Loading the recording/,()=>['a.loadingrec']],
+[/^Tempo trainer: (on|off)/i,m=>[m[1].toLowerCase()==='on'?'a.traineron':'a.traineroff']],
+[/^Percussion mode on/,()=>['a.percon']],[/^Percussion mode off/,()=>['a.percoff']],
+[/^Raga (.+?)(:|\.)/,m=>{const i=RAGAS.findIndex(r=>r.n===m[1]);return i>=0?['raga.'+i]:null}],
+[/^Taal (.+?)(,|\.)/,m=>{const i=TAALS.findIndex(r=>r.n===m[1]);return i>=0?['taal.'+i]:null}],
+[/^Bank (\d+),/,m=>{const i=+m[1]-1;return i>=0&&i<20?['bank.'+i]:null}],
+[/^(Tempo|Volume|Octave|Transpose) (-?\d+)/,m=>{const w={Tempo:'w.tempo',Volume:'w.volume',Octave:'w.octave',Transpose:'w.transpose'}[m[1]];let v=+m[2];const o=[w];if(v<0){o.push('w.minus');v=-v}if(v>100&&v!==200)return null;o.push('n.'+v);return o}]];
+function vmap(t){for(const [re,fn] of VR){const m=re.exec(t);if(m){const r=fn(m);if(r)return r}}return null}
 function sayV(ids,t,fast){say(t,fast);
  if(!st.voice||!ids||!ids.length)return;
  if(ids.some(id=>voice.buf[id]===false)){if(speechOk){speechSynthesis.cancel();try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}return}
@@ -362,7 +411,10 @@ function vpreload(ids){ids.forEach(id=>{vclip(id)})}
 const FN={testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
 modeJump1:()=>goPage(0),modeJump2:()=>goPage(1),modeJump3:()=>goPage(2),modeCycle:()=>goPage((st.mode+1)%MODES.length),goHome:()=>goHome(),sectionCycle:()=>sectionCycle(),
 voiceToggle:()=>voiceToggle(),statusNow:()=>statusNow(),tempoDown:()=>tempoBy(-1),tempoUp:()=>tempoBy(1),transDown:()=>transBy(-1),transUp:()=>transBy(1),volDown:()=>volBy(-1),volUp:()=>volBy(1),pauseAll:()=>pauseAll(),
-recToggle:()=>recToggle(),playTake:()=>togglePlay(),saveMp3:()=>saveTake("mp3"),saveWav:()=>saveTake("wav"),taalToggle:()=>taalToggle(),taalPrev:()=>taalNav(-1),taalNext:()=>taalNav(1),percToggle:()=>percToggle(),kitNext:()=>kitNav(1),kitPrev:()=>kitNav(-1),
+recToggle:()=>recToggle(),harmToggle:()=>pvToggle('harmOn','Harmonium','f_onharm'),tabToggle:()=>pvToggle('tabOn','Tabla','f_ontab'),
+harmDown:()=>pvVol('harm','Harmonium',-10,'f_vharm'),harmUp:()=>pvVol('harm','Harmonium',10,'f_vharm'),tabDown:()=>pvVol('tab','Tabla',-10,'f_vtab'),tabUp:()=>pvVol('tab','Tabla',10,'f_vtab'),
+tanpDown:()=>pvVol('tanp','Tanpura',-10,'f_vtanp'),tanpUp:()=>pvVol('tanp','Tanpura',10,'f_vtanp'),micDown:()=>pvVol('mic','Microphone',-10,'f_vmic'),micUp:()=>pvVol('mic','Microphone',10,'f_vmic'),repsCycle:()=>repsCycle(),
+playTake:()=>togglePlay(),saveMp3:()=>saveTake("mp3"),saveWav:()=>saveTake("wav"),taalToggle:()=>taalToggle(),taalPrev:()=>taalNav(-1),taalNext:()=>taalNav(1),percToggle:()=>percToggle(),kitNext:()=>kitNav(1),kitPrev:()=>kitNav(-1),
 ragaNext:()=>ragaNav(1),ragaPrev:()=>ragaNav(-1),exNext:()=>exGo(1),exPrev:()=>exGo(-1),saUp:()=>saNav(1),saDown:()=>saNav(-1),droneToggle:()=>droneToggle(),singToggle:()=>singToggle(),trainerToggle:()=>trainerToggle(),
 lessonToggle:()=>lessonToggle(),lessonNext:()=>lessonNav(1),lessonPrev:()=>lessonNav(-1),seriesNext:()=>seriesNav(1),seriesPrev:()=>seriesNav(-1)};
 function sectionCycle(){const L=SUBS[st.mode];if(!L||L.length<2){say("This mode has one section only.");return}subSet(st.mode,(subSt[st.mode]+1)%L.length)}
@@ -375,7 +427,24 @@ function percToggle(){st.perc=!st.perc;allOff();apply();say(st.perc?"Percussion 
 function kitNav(d){st.kit=(st.kit+d+KITS.length)%KITS.length;apply();sayF(KITS[st.kit][1])}
 function voiceToggle(){st.voice=!st.voice;if(!st.voice){stopVoice();if(speechOk)speechSynthesis.cancel()}say(st.voice?"Self-voicing on. The app now speaks every announcement in Marathi.":"Self-voicing off. Only your screen reader speaks.")}
 function statusNow(){say(describe()+". Octave "+st.oct+", transpose "+st.trans+", volume "+st.vol+". "+taalInfo()+", "+(st.playing?"playing":"stopped")+(rec.on?". Recording, "+recDur()+" seconds":""))}
-function recToggle(){if(playSrc)togglePlay();
+/* Practice: record my singing (microphone) together with the backing */
+const mic={stream:null,src:null,g:null,started:false};
+async function micStart(){if(mic.stream)return true;
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(ctx.state==='suspended')await ctx.resume();
+  mic.stream=stream;mic.src=ctx.createMediaStreamSource(stream);mic.g=ctx.createGain();mic.g.gain.value=pv.mic/100*1.5;mic.src.connect(mic.g);mic.g.connect(tapNode);return true}
+ catch(e){return false}}
+function micStop(){try{if(mic.src)mic.src.disconnect();if(mic.g)mic.g.disconnect();if(mic.stream)mic.stream.getTracks().forEach(t=>t.stop())}catch(e){}mic.stream=null;mic.src=null;mic.g=null}
+async function pRecToggle(){
+ if(rec.on){rec.on=false;micStop();const was=sing.on;if(was)singToggle();
+  say("Recording stopped, "+recDur()+" seconds. Alt Shift P plays it back. Alt Shift S saves it as an MP3. Alt Shift W saves a WAV file. Alt Shift K keeps it in your list.");return}
+ if(playSrc)togglePlay();
+ say("Asking for the microphone. If the browser asks, choose Allow.");
+ const ok=await micStart();
+ if(!ok){say("The microphone is not available. Allow microphone access for this page in the browser, then press Alt Shift R again.");return}
+ resetTake();rec.on=true;if(!sing.on)singToggle();
+ say("Recording started: your voice and the backing together. Use headphones so the backing does not leak into the microphone. Alt Shift R stops.")}
+function recToggle(){if(st.mode===1)return pRecToggle();if(playSrc)togglePlay();
  if(rec.on){rec.on=false;say("Recording stopped, "+recDur()+" seconds. Alt Shift S saves it as an MP3, Alt Shift W as a WAV file, Alt Shift P plays it.")}
  else{resetTake();rec.on=true;say("Recording started. Everything you play is recorded. Alt Shift R stops.")}}
 function trainerToggle(){st.trainer=!st.trainer;say(st.trainer?("Tempo trainer on. During alankar or aroh avaroh, the tempo rises by 5 every two rounds, up to 200."):("Tempo trainer off. Tempo stays "+st.bpm+"."))}
@@ -389,8 +458,8 @@ function seriesNav(d){st.series=(st.series+d+SERIES.length)%SERIES.length;st.les
 const sing={on:false};
 const EXS=ALANKARS.map((a,i)=>({t:1,i:i,n:a.n})).concat([{t:2,i:0,n:"Raga aroh avaroh"},{t:3,i:0,n:"Swar sadhana"}]);
 function exGo(d){st.ex=(st.ex+d+EXS.length)%EXS.length;const x=EXS[st.ex];say("Exercise "+(st.ex+1)+" of "+EXS.length+": "+x.n+(sing.on?". Restarting.":"."));if(sing.on)startPat(x.t,x.t===1?x.i:null,true)}
-function singToggle(){if(sing.on){sing.on=false;stopPat();if(st.playing)stopTaal();stopDrone();showNow();say("Singing practice stopped.");return}
- if(st.perc||st.bank===17){say("Singing practice needs a melodic instrument. Choose a melodic bank with Page Up and Page Down first.");return}
+function singToggle(){if(sing.on){if(rec.on&&st.mode===1){rec.on=false;micStop();setTimeout(()=>say('Recording finished, '+recDur()+' seconds. Alt Shift P plays it back. Alt Shift S saves it as an MP3.'),900)}sing.on=false;stopPat();if(st.playing)stopTaal();stopDrone();showNow();say("Singing practice stopped.");return}
+ if(st.mode!==1&&(st.perc||st.bank===17)){say("Singing practice needs a melodic instrument. Choose a melodic bank with Page Up and Page Down first.");return}
  const x=EXS[st.ex];sing.on=true;startDrone();if(!st.playing)startTaal();startPat(x.t,x.t===1?x.i:null,true);showNow();
  say("Singing practice started. Raga "+RAGAS[st.raga].n+". Exercise: "+x.n+". "+TAALS[st.taal].n+" taal at "+st.bpm+" beats per minute. Sa is "+NN[(48+st.droneSa)%12]+". Sing along. Alt Shift Enter stops everything.")}
 /* Universal pause/resume */
@@ -405,7 +474,7 @@ function pauseAll(){if(pz.on){resumeAll();return}
  if(!any){say("Nothing is playing.");return}
  pz.on=true;say("Paused. Alt Shift Space resumes.")}
 function resumeAll(){pz.on=false;
- if(pz.drone&&drone.g)drone.g.gain.setTargetAtTime(0.16,ctx.currentTime,0.05);
+ if(pz.drone&&drone.g)drone.g.gain.setTargetAtTime(droneGain(),ctx.currentTime,0.05);
  if(pz.taal)startTaal();
  if(pz.les){const q=ctx.createBufferSource();q.buffer=pz.les.b;q.connect(master);q.onended=()=>{if(lessonSrc===q)lessonSrc=null};lessonSrc=q;lesT0=ctx.currentTime-pz.les.off;q.start(0,Math.max(0,pz.les.off))}
  if(pz.play){const q=ctx.createBufferSource();q.buffer=pz.play.b;q.connect(master);q.onended=()=>{if(playSrc===q){playSrc=null;say("Playback finished")}};playSrc=q;playT0=ctx.currentTime-pz.play.off;q.start(0,Math.max(0,pz.play.off))}
@@ -652,32 +721,65 @@ window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();
  [["Keep recording in this browser","KeyK"],["Previous kept recording","BracketLeft"],["Next kept recording","BracketRight"],["Delete kept recording","Delete"]].forEach(([t,c])=>AB(t,c,'recbtns'));
  const names=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sharp","B","C high"];
  const nbb=$('notebtns');if(nbb)LOWER.slice(0,13).forEach((c,i)=>{const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label','Play '+names[i]);b.tabIndex=-1;b.onclick=()=>{onKey(fake(c),true);setTimeout(()=>onKey(fake(c),false),700)};$('notebtns').appendChild(b)});
- [["Start or stop singing practice","Enter"],["Next exercise","KeyE"],["Previous exercise","KeyQ"],["Next raga","KeyG"],["Previous raga","KeyF"],["Drone sa up","KeyY"],["Drone sa down","KeyH"],["Tanpura drone on or off","KeyO"],["Tempo trainer on or off","KeyZ"]].forEach(([t,c])=>AB(t,c,'pbtns1'));
+ [["Start or stop singing practice","Enter"],["Next exercise","KeyE"],["Previous exercise","KeyQ"],["Next raga","KeyG"],["Previous raga","KeyF"],["Drone sa up","KeyY"],["Drone sa down","KeyH"],["Tanpura drone on or off","KeyO"],["Tempo trainer on or off","KeyZ"],["Previous taal","Comma"],["Next taal","Period"],["Harmonium on or off","KeyD"],["Tabla on or off","KeyT"],["Harmonium volume down","KeyJ"],["Harmonium volume up","KeyL"],["Tabla volume down","KeyB"],["Tabla volume up","KeyN"],["Tanpura volume down","Semicolon"],["Tanpura volume up","Quote"],["Microphone volume down","Digit4"],["Microphone volume up","Digit5"],["Change repeat count","Digit6"],["Record my singing with the backing, start or stop","KeyR"],["Play the recording back","KeyP"],["Save recording as MP3","KeyS"],["Save recording as WAV","KeyW"],["Keep recording in my list","KeyK"],["Previous kept recording","BracketLeft"],["Next kept recording","BracketRight"],["Delete kept recording","Delete"]].forEach(([t,c])=>AB(t,c,'pbtns1'));
  [["Play or stop lesson","KeyL"],["Next lesson","KeyN"],["Previous lesson","KeyB"],["Next series","KeyJ"],["Previous series","KeyF"]].forEach(([t,c])=>AB(t,c,'pbtns2'));
 })();
 
-window.__alan=()=>ALANKARS[st.alankar].seq;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
+window.__alan=()=>ALANKARS[st.alankar].seq;window.__drone=drone;window.__vmap=vmap;window.__voice=voice;window.__sing=sing;window.__mic=mic;window.__pv=pv;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
+function pvToggle(key,name,id){pv[key]=!pv[key];const e=document.getElementById(id);if(e)e.checked=pv[key];
+ applyTab();say(name+(pv[key]?' on.':' off.'))}
+function pvVol(key,name,d,id){pv[key]=Math.max(0,Math.min(100,pv[key]+d));const e=document.getElementById(id);if(e)e.value=pv[key];
+ if(key==='tanp'&&drone.g)drone.g.gain.setTargetAtTime(droneGain(),ctx.currentTime,0.05);
+ if(key==='tab')applyTab();if(key==='mic'&&mic.g)mic.g.gain.value=pv.mic/100*1.5;
+ say(name+' volume '+pv[key]+'.')}
+function repsCycle(){const L=[0,1,2,4,8,16];pv.reps=L[(L.indexOf(pv.reps)+1)%L.length];const e=document.getElementById('f_reps');if(e)e.value=pv.reps;say(pv.reps?('Repeat '+pv.reps+' times.'):'Repeat endlessly.')}
+function bindForm(){const f=id=>document.getElementById(id);if(!f('pf'))return;
+ const fill=(el,arr,cur)=>{el.innerHTML='';arr.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t;el.appendChild(o)});el.value=cur};
+ fill(f('f_raga'),RAGAS.map(r=>r.n),st.raga);fill(f('f_ex'),EXS.map(x=>x.n),st.ex);fill(f('f_taal'),TAALS.map(t=>t.n),st.taal);
+ fill(f('f_sa'),[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>NN[(48+i)%12]),st.droneSa);
+ f('f_tempo').value=st.bpm;f('f_tempo_v').textContent=st.bpm;f('f_acc').value=st.droneAcc;
+ f('f_vmic').value=pv.mic;f('f_vtanp').value=pv.tanp;f('f_vharm').value=pv.harm;f('f_vtab').value=pv.tab;f('f_reps').value=pv.reps;
+ const run=()=>f('playbtn').textContent=sing.on?'Stop singing practice':'Start singing practice';
+ const restart=()=>{if(sing.on){singToggle();singToggle()}};
+ f('f_raga').onchange=e=>{st.raga=+e.target.value;showNow();say('Raga '+RAGAS[st.raga].n+'.');restart()};
+ f('f_ex').onchange=e=>{st.ex=+e.target.value;say('Exercise '+EXS[st.ex].n+'.');restart()};
+ f('f_taal').onchange=e=>{st.taal=+e.target.value;step=0;showNow();say('Taal '+TAALS[st.taal].n+'.');if(sing.on){stopTaal();startTaal()}};
+ f('f_tempo').oninput=e=>{if(TAALS[st.taal].loop){say('This taal is a real recording. The tempo cannot be changed.');e.target.value=st.bpm;return}st.bpm=+e.target.value;f('f_tempo_v').textContent=st.bpm;showNow();say('Tempo '+st.bpm+' beats per minute.')};
+ f('f_sa').onchange=e=>{st.droneSa=+e.target.value;say('Sa is '+NN[(48+st.droneSa)%12]+'.');if(drone.g)startDrone()};
+ f('f_acc').onchange=e=>{st.droneAcc=+e.target.value;say('Tanpura companion '+(st.droneAcc===7?'Pa':st.droneAcc===4?'Ma':'only Sa')+'.');if(drone.g)startDrone()};
+ f('f_vtanp').oninput=e=>{pv.tanp=+e.target.value;if(drone.g)drone.g.gain.setTargetAtTime(droneGain(),ctx.currentTime,0.05);say('Tanpura volume '+pv.tanp+'.')};
+ f('f_vmic').oninput=e=>{pv.mic=+e.target.value;if(mic.g)mic.g.gain.value=pv.mic/100*1.5;say('Microphone volume '+pv.mic+'.')};
+ f('f_vharm').oninput=e=>{pv.harm=+e.target.value;say('Harmonium volume '+pv.harm+'.')};
+ f('f_vtab').oninput=e=>{pv.tab=+e.target.value;applyTab();say('Tabla volume '+pv.tab+'.')};
+ f('f_reps').onchange=e=>{pv.reps=+e.target.value;say(pv.reps?('Repeat '+pv.reps+' times.'):'Repeat endlessly.')};
+ f('playbtn').onclick=()=>{singToggle();run()};
+ const mk=(id,label,key)=>{const d=document.createElement('div');d.innerHTML='<label><input type="checkbox" id="'+id+'" checked> '+label+' on</label>';f('pf').insertBefore(d,f('playbtn').parentNode);f(id).onchange=e=>{pv[key]=e.target.checked;if(key==='tanpOn'&&drone.g)drone.g.gain.setTargetAtTime(droneGain(),ctx.currentTime,0.05);applyTab();say(label+(e.target.checked?' on.':' off.'))}};
+ mk('f_ontanp','Tanpura','tanpOn');mk('f_onharm','Harmonium','harmOn');mk('f_ontab','Tabla','tabOn');
+ window.__syncForm=()=>{f('f_raga').value=st.raga;f('f_ex').value=st.ex;f('f_taal').value=st.taal;f('f_sa').value=st.droneSa;f('f_tempo').value=st.bpm;f('f_tempo_v').textContent=st.bpm;run()};
+ {const _e=exGo,_r=ragaNav,_s=saNav,_t=taalNav;taalNav=function(d){_t(d);window.__syncForm()};exGo=function(d){_e(d);window.__syncForm()};ragaNav=function(d){_r(d);window.__syncForm()};saNav=function(d){_s(d);window.__syncForm()}}
+ setInterval(run,500)}
+
 async function init(){
  try{
   ctx=new (window.AudioContext||window.webkitAudioContext)();
   await ctx.audioWorklet.addModule('spessasynth_processor.min.js');
-  master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);voiceOut=ctx.createGain();voiceOut.gain.value=1;voiceOut.connect(ctx.destination);
   synth=new Spessa.WorkletSynthesizer(ctx);synth.connect(master);
   const p0=await (await fetch('GeneralUser-GS.sf2.part00')).arrayBuffer();
   const p1=await (await fetch('GeneralUser-GS.sf2.part01')).arrayBuffer();
   const buf=new Uint8Array(p0.byteLength+p1.byteLength);buf.set(new Uint8Array(p0),0);buf.set(new Uint8Array(p1),p0.byteLength);
   await synth.soundBankManager.addSoundBank(buf.buffer,'main');
   try{const b2=await (await fetch('Bansuri-Raw.sf2')).arrayBuffer();await synth.soundBankManager.addSoundBank(b2,'bansuri',100)}catch(e){console.log('bansuri load error',e.message)}
-  await loadTabla();await synth.isReady;
+  await loadTabla();await synth.isReady;if(PAGE===1){loadCustom(19);loadTanp(tanpFile());bindForm()}
   synth.midiChannels[14]&&synth.midiChannels[14].setDrums(true);synth.midiChannels[9].setDrums(true);
   st.ready=true;window.__synth=synth;window.__ctx=ctx;
   synth.controllerChange(14,7,100);synth.programChange(14,0);const rs=loadSettings();st.mode=PAGE;apply();st.loaded=true;
   const tap=ctx.createScriptProcessor(4096,2,2);tap.onaudioprocess=ev=>{if(rec.on){const a=ev.inputBuffer;rec.chunks.push([new Float32Array(a.getChannelData(0)),new Float32Array(a.getChannelData(1))]);rec.frames+=a.length}};
-  master.connect(tap);tap.connect(ctx.destination);
+  master.connect(tap);tap.connect(ctx.destination);tapNode=tap;
   setInterval(()=>{if(rec.on&&recDur()>=1200){rec.on=false;say("Recording stopped automatically at 20 minutes. Alt Shift S saves it as an MP3.")}},2000);
   st.mode=PAGE;
   if(ctx.state!=='running')ctx.resume();
-  $('status').focus();vpreload(['mode.live','mode.practice','mode.learning','mode.swarlipi','w.octave','w.transpose','w.volume','w.tempo']);setTimeout(()=>{say("Musical Keyboard, "+MODES[PAGE]+" page. "+(PAGE===0?describe()+". ":"")+pageExtra()+(rs?" Restored your settings.":"")+" Alt Shift Slash opens the list of keys, Alt Shift Backspace goes Home.");const h=$("ph"+PAGE);if(h)h.focus()},1100);
+  $('status').focus();vpreload(['mode.live','mode.practice','mode.learning','mode.home','mode.keys','w.octave','w.transpose','w.volume','w.tempo']);setTimeout(()=>{say("Musical Keyboard, "+MODES[PAGE]+" page. "+(PAGE===0?describe()+". ":"")+pageExtra()+(rs?" Restored your settings.":"")+" Alt Shift Slash opens the list of keys, Alt Shift Backspace goes Home.");const h=$("ph"+PAGE);if(h)h.focus()},1100);
   try{[72,76,79].forEach((n,i)=>{setTimeout(()=>{synth.noteOn(0,n,90);setTimeout(()=>synth.noteOff(0,n),i===2?700:220)},i*170)})}catch(e){}
  }catch(err){$('status').textContent='Error: '+err.message;$('alert').textContent='Error loading sounds: '+err.message}
 }

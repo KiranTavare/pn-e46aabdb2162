@@ -3,7 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;background:#fff;color:#000;font-size:20px}
 h1{font-size:28px}#status{font-size:24px;font-weight:bold;border:3px solid #000;padding:10px;margin:10px 0}
-button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px}[hidden]{display:none}</style></head>
+button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px}[hidden]{display:none}
+#pf div{margin:10px 0}#pf select,#pf input{font-size:20px;min-height:48px;min-width:280px}</style></head>
 <body role="application" data-page="practice">
 <h1 id="ph1" tabindex="-1">Practice - singing practice</h1>
 <p><a href="index.html">Back to Home</a> (Alt Shift Backspace)</p>
@@ -11,7 +12,21 @@ button{font-size:20px;min-height:56px;min-width:56px;margin:4px;padding:6px 10px
 <div id="sink" tabindex="-1" role="presentation" style="position:absolute;left:-9999px"></div>
 <div id="alert" role="alert" aria-live="assertive" style="position:absolute;left:-9999px"></div>
 <p id="now"></p>
-<p>Practice plays by itself. Choose a raga, an exercise and a taal, then hold Alt and Shift and press Enter: the tanpura drone, the taal and the exercise all start together. Sing along. Alt Shift Enter stops everything.</p>
+<p>Choose your settings below, then press Start singing practice (or hold Alt and Shift and press Enter). The tanpura, the taal on real tabla, and the exercise on real harmonium all start together. Sing along. Alt Shift Enter stops everything.</p>
+<form id="pf" aria-label="Singing practice settings">
+<div><label for="f_raga">Raga</label><br><select id="f_raga"></select></div>
+<div><label for="f_ex">Exercise</label><br><select id="f_ex"></select></div>
+<div><label for="f_taal">Taal</label><br><select id="f_taal"></select></div>
+<div><label for="f_tempo">Tempo in beats per minute: <span id="f_tempo_v">120</span></label><br><input id="f_tempo" type="range" min="40" max="240" step="5" value="120"></div>
+<div><label for="f_sa">Sa, the base note of the tanpura</label><br><select id="f_sa"></select></div>
+<div><label for="f_acc">Tanpura companion note</label><br><select id="f_acc"><option value="7">Pa</option><option value="4">Ma</option><option value="0">Only Sa</option></select></div>
+<div><label for="f_vtanp">Tanpura volume</label><br><input id="f_vtanp" type="range" min="0" max="100" step="5" value="60"></div>
+<div><label for="f_vharm">Harmonium volume</label><br><input id="f_vharm" type="range" min="0" max="100" step="5" value="80"></div>
+<div><label for="f_vmic">Microphone volume, for recording my singing</label><br><input id="f_vmic" type="range" min="0" max="100" step="5" value="100"></div>
+<div><label for="f_vtab">Tabla volume</label><br><input id="f_vtab" type="range" min="0" max="100" step="5" value="80"></div>
+<div><label for="f_reps">Repeat the exercise</label><br><select id="f_reps"><option value="0">Endlessly</option><option value="1">1 time</option><option value="2">2 times</option><option value="4">4 times</option><option value="8">8 times</option><option value="16">16 times</option></select></div>
+<div><button type="button" id="playbtn" style="font-size:24px;min-height:64px;font-weight:bold">Start singing practice</button></div>
+</form>
 <section id="ctl" aria-label="On-screen controls"><div id="pbtns1"></div></section>
 <script src="lib.js"></script>
 <script src="lame.min.js"></script>
