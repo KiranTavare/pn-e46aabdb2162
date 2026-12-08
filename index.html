@@ -9,7 +9,12 @@ table{border-collapse:collapse}td,th{border:1px solid #000;padding:4px 10px;text
 <div id="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">Loading sounds. Please wait.</div>
 <div id="alert" role="alert" aria-live="assertive" style="position:absolute;left:-9999px"></div>
 <p id="now"></p>
-<section id="ctl" aria-label="On-screen controls"><h2>On-screen controls (touch or TalkBack)</h2><div id="ctlbtns"></div><h3>Notes, tap to play</h3><div id="notebtns"></div></section>
+<section id="ctl" aria-label="On-screen controls"><h2>On-screen controls (touch or TalkBack)</h2>
+<section class="modepanel" id="panel0" aria-label="Live mode"><h3 class="ph" id="ph0" tabindex="-1">Live mode</h3><div id="shared"><div id="ctlbtns"></div><h4>Notes, tap to play</h4><div id="notebtns"></div></div></section>
+<section class="modepanel" id="panel1" aria-label="Practice mode" hidden><h3 class="ph" id="ph1" tabindex="-1">Practice mode</h3><div id="pbtns1"></div></section>
+<section class="modepanel" id="panel2" aria-label="Learning mode" hidden><h3 class="ph" id="ph2" tabindex="-1">Learning mode</h3><div id="pbtns2"></div></section>
+<section class="modepanel" id="panel3" aria-label="Swarlipi mode" hidden><h3 class="ph" id="ph3" tabindex="-1">Swarlipi mode</h3><div id="pbtns3"></div></section>
+</section>
 <main id="help" tabindex="-1" aria-label="Keys help">
 <h2>Keys table (F1 opens this, it is always on the page)</h2>
 <table id="keys"><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody></tbody></table>
