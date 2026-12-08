@@ -13,7 +13,6 @@ const ASL=[
 ["KeyM","modeCycle","Switch between Playing mode and Practice mode",null],
 ["Slash","openKeys","Open the full list of keys",null],
 ["KeyX","toggleIH","Input help on or off: every key tells you what it does without doing it",null],
-["KeyA","voiceToggle","Self-voicing on or off: the app speaks every announcement in Marathi",null],
 ["KeyI","statusNow","Say the current status",null],
 ["Digit0","testSound","Test my sound: plays a short scale and says that sound is working",null],
 ["Minus","tempoDown","Tempo down by 5",null],

@@ -46,13 +46,11 @@ const TAALS=[
  {n:"Kherwa, real tabla recording",b:8,sub:1,loop:"loops/kherwa.mp3"}
 ];
 const $=id=>document.getElementById(id);
-const st={bank:0,inst:0,oct:0,trans:0,perc:false,kit:0,vol:100,voice:true,bpm:120,taal:0,playing:false,speech:false,sustain:false,ready:false,help:false,mode:0,raga:0,alankar:0,alanPlay:false,patMode:0,ex:0,trainer:false,droneSa:0,droneAcc:7,lesson:0,series:0,wantLesson:false};
+const st={bank:0,inst:0,oct:0,trans:0,perc:false,kit:0,vol:100,bpm:120,taal:0,playing:false,sustain:false,ready:false,help:false,mode:0,raga:0,alankar:0,alanPlay:false,patMode:0,ex:0,trainer:false,droneSa:0,droneAcc:7,lesson:0,series:0,wantLesson:false};
 const sayF=t=>say(t,1);
 const pv={mic:100,tanp:60,harm:80,tab:80,tanpOn:true,harmOn:true,tabOn:true,reps:0};
 let ctx,synth,speechOk=('speechSynthesis' in window);
-function say(t,fast){const s=fast?$('alert'):$('status');s.textContent='';setTimeout(()=>{s.textContent=t},30);
- try{if(st.voice&&ctx&&typeof vmap==='function'){const ids=vmap(String(t));if(ids&&ids.length)vseq(ids);else stopVoice()}}catch(e){}
- if(st.speech&&speechOk){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));}}
+function say(t,fast){const s=fast?$('alert'):$('status');s.textContent='';setTimeout(()=>{s.textContent=t},30);}
 const CNT=b=>b>=16?1:8;
 function prog(){return st.bank*8+st.inst}
 function instName(){return st.bank>=16?BANKS[st.bank]:GM[prog()]}
@@ -262,7 +260,6 @@ const ASL=[
 ["KeyM","modeCycle","Switch between Playing mode and Practice mode",null],
 ["Slash","openKeys","Open the full list of keys",null],
 ["KeyX","toggleIH","Input help on or off: every key tells you what it does without doing it",null],
-["KeyA","voiceToggle","Self-voicing on or off: the app speaks every announcement in Marathi",null],
 ["KeyI","statusNow","Say the current status",null],
 ["Digit0","testSound","Test my sound: plays a short scale and says that sound is working",null],
 ["Minus","tempoDown","Tempo down by 5",null],
@@ -310,7 +307,7 @@ const ASL=[
 ["Digit6","repsCycle","Practice: change how many times the exercise repeats",[1]],
 ["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]]];;
 const OLDCTRL={KeyS:"That moved. Alt Shift S saves the recording as an MP3.",KeyP:"That moved. Alt Shift P plays the recording.",KeyA:"That moved. Alt Shift E chooses the next exercise in Practice mode.",KeyI:"That moved. Alt Shift Z is the tempo trainer.",KeyY:"That moved. Alt Shift Y raises the drone sa.",Enter:"That moved. Alt Shift Enter starts the singing practice in Practice mode.",BracketLeft:"That moved. Alt Shift Left bracket opens the previous kept recording.",BracketRight:"That moved. Alt Shift Right bracket opens the next kept recording.",Delete:"That moved. Alt Shift Delete deletes the kept recording."};
-const OLDF={F1:"That moved. Alt Shift Slash opens the list of keys.",F2:"That moved. Alt Shift Minus lowers the tempo.",F3:"That moved. Alt Shift Equals raises the tempo.",F4:"That moved. Alt Shift T starts or stops the taal.",F5:"That moved. Alt Shift Comma chooses the previous taal.",F6:"That moved. Alt Shift Period chooses the next taal.",F7:"That moved. Alt Shift D switches percussion.",F8:"That moved. Alt Shift B chooses the previous kit.",F9:"That moved. Alt Shift N chooses the next kit.",F10:"That moved. Alt Shift A switches self-voicing.",F11:"That moved. Alt Shift R starts or stops recording.",F12:"That moved. Alt Shift I says the status."};
+const OLDF={F1:"That moved. Alt Shift Slash opens the list of keys.",F2:"That moved. Alt Shift Minus lowers the tempo.",F3:"That moved. Alt Shift Equals raises the tempo.",F4:"That moved. Alt Shift T starts or stops the taal.",F5:"That moved. Alt Shift Comma chooses the previous taal.",F6:"That moved. Alt Shift Period chooses the next taal.",F7:"That moved. Alt Shift D switches percussion.",F8:"That moved. Alt Shift B chooses the previous kit.",F9:"That moved. Alt Shift N chooses the next kit.",F10:"That key is not used any more.",F11:"That moved. Alt Shift R starts or stops recording.",F12:"That moved. Alt Shift I says the status."};
 function asRun(e,c){if(e.repeat)return;let g=null,other=null;
  for(const r of ASL){if(r[0]!==c)continue;if(!r[3])g=r;else if(r[3].indexOf(st.mode)>=0){g=r;break}else if(!other)other=r}
  if(!g&&!other){say("No command on that key. Alt Shift Slash opens the list of keys.");return}
@@ -319,65 +316,9 @@ function asRun(e,c){if(e.repeat)return;let g=null,other=null;
  FN[g[1]](e)}
 function openKeys(){location.href='keys.html'}
 
-/* ---- Self-voicing engine (Marathi clips), latest-wins ---- */
-const voice={on:true,buf:{},cur:null,pend:null,miss:0};
-function stopVoice(){if(voice.cur){const c=voice.cur;voice.cur=null;try{c.onended=null;c.stop()}catch(e){}}}
-async function vclip(id){const c=voice.buf[id];if(c!==undefined)return c;
- voice.buf[id]=null;
- try{let ab=await packSlice('clips',id);if(!ab){const r=await fetch('clips/'+id+'.mp3');if(!r.ok)throw 0;ab=await r.arrayBuffer()}const b=await ctx.decodeAudioData(ab);voice.buf[id]=b;return b}
- catch(e){voice.buf[id]=false;voice.miss++;return false}}
-function vplayBuf(b){return new Promise(res=>{const src=ctx.createBufferSource();src.buffer=b;src.connect(voiceOut||master);voice.cur=src;
- src.onended=()=>{if(voice.cur===src)voice.cur=null;res(true)};try{src.start()}catch(e){res(false)}})}
-async function vseq(ids){const my=voice.pend=ids;stopVoice();
- for(const id of ids){if(voice.pend!==my)return;
-  const b=await vclip(id);if(voice.pend!==my)return;
-  if(b)await vplayBuf(b);if(voice.pend!==my)return}}
-/* sayV: announce with clips plus the same live-region text; TTS fallback when a clip is missing; never silent. */
-
-/* Map announcement text to the Marathi clips. Unmapped text is only shown/read through the live region. */
-const VR0=[[/^Recording started: your voice/,()=>['p.rec.start']],[/^Recording stopped, \d+ seconds\. Alt Shift P plays it back/,()=>['p.rec.stop']],[/^Recording finished/,()=>['p.rec.finished']],
-[/^Asking for the microphone/,()=>['p.mic.ask']],[/^The microphone is not available/,()=>['p.mic.denied']],
-[/^(Tanpura|Harmonium|Tabla|Microphone) volume (\d+)/,m=>['p.vol.'+{Tanpura:'tanp',Harmonium:'harm',Tabla:'tab',Microphone:'mic'}[m[1]],'n.'+m[2]]],
-[/^Harmonium on/,()=>['p.on.harm']],[/^Harmonium off/,()=>['p.off.harm']],[/^Tabla on/,()=>['p.on.tab']],[/^Tabla off/,()=>['p.off.tab']],[/^Tanpura on/,()=>['p.on.tanp']],[/^Tanpura off/,()=>['a.droneoff']],
-[/^Repeat endlessly/,()=>['p.reps.endless']],[/^Repeat (\d+) times/,m=>['p.reps.n','n.'+m[1],'p.times']]];
-const VR=VR0.concat([[/^Musical Keyboard, (Playing|Practice) mode/,m=>['mode.'+(m[1]==='Playing'?'live':'practice')]],[/^That works in Playing mode/,()=>['a.tw_live']],[/^That works in Practice mode/,()=>['a.tw_practice']],[/^(Playing|Practice) mode\. You are already here/,()=>['a.alreadyhere']],
-[/^All notes off/,()=>['a.alloff']],[/^Paused/,()=>['a.paused']],[/^Resumed/,()=>['a.resumed']],
-[/^Nothing is playing/,()=>['a.nothingplaying']],[/^Sound is working/,()=>['a.soundok']],
-[/^Singing practice stopped\. All notes off/,()=>['a.alloffsing']],[/^Singing practice stopped/,()=>['a.singoff']],[/^Singing practice started/,()=>['a.singon']],
-[/^Singing practice needs a melodic|^This practice needs a melodic/,()=>['a.singneedmel']],
-[/^Tanpura drone off/,()=>['a.droneoff']],[/^Taal stopped/,()=>['a.taalstop']],
-[/^Recording started/,()=>['a.recstart']],[/^Recording stopped automatically/,()=>['a.recauto']],[/^Recording stopped/,()=>['a.recstop']],
-[/^Nothing to play/,()=>['a.nothingplay']],[/^Nothing to save/,()=>['a.nothingsave']],[/^Nothing to keep/,()=>['a.nothingkeep']],
-[/^Stop the recording first/,()=>['a.stoprec']],[/^Playing the recording/,()=>['a.playrec']],
-[/^Playback finished, but/,()=>['a.playfinshort']],[/^Playback finished/,()=>['a.playfin']],[/^Playback stopped/,()=>['a.playstop']],
-[/^Preparing /,()=>['a.preparing']],[/^Saving /,()=>['a.saving']],[/^Save failed/,()=>['a.savefail']],
-[/^Keep cancelled/,()=>['a.keepcancel']],[/^Kept /,()=>['a.kept']],[/^Could not keep/,()=>['a.keepfail']],
-[/^No kept recordings yet/,()=>['a.nokept']],[/^No kept recording is loaded/,()=>['a.nokeptloaded']],
-[/^MIDI keyboard off/,()=>['a.midioff']],[/^MIDI access was not allowed/,()=>['a.mididenied']],[/^MIDI devices changed/,()=>['a.midichanged']],
-[/^Sticky sustain on/,()=>['a.stickyon']],[/^Sticky sustain off/,()=>['a.stickyoff']],
-[/^Self-voicing on/,()=>['a.selfvoiceon']],
-[/^No command on that key/,()=>['a.nocmd']],[/^Octave and transpose reset/,()=>['a.octreset']],
-[/^Loading the recording/,()=>['a.loadingrec']],
-[/^Tempo trainer: (on|off)/i,m=>[m[1].toLowerCase()==='on'?'a.traineron':'a.traineroff']],
-[/^Percussion mode on/,()=>['a.percon']],[/^Percussion mode off/,()=>['a.percoff']],
-[/^Raga (.+?)(:|\.)/,m=>{const i=RAGAS.findIndex(r=>r.n===m[1]);return i>=0?['raga.'+i]:null}],
-[/^Taal /,()=>{return null}],
-[/^Bank (\d+),/,m=>{const i=+m[1]-1;return i>=0&&i<20?['bank.'+i]:null}],
-[/^(Tempo|Volume|Octave|Transpose) (-?\d+)/,m=>{const w={Tempo:'w.tempo',Volume:'w.volume',Octave:'w.octave',Transpose:'w.transpose'}[m[1]];let v=+m[2];const o=[w];if(v<0){o.push('w.minus');v=-v}if(v>100&&!(v<=300&&v%5===0))return null;o.push('n.'+v);return o}]]);
-function vmap(t){const tm=/^Taal (.+)/.exec(t);if(tm){let bi=-1,bl=0;TAALS.forEach((r,i)=>{if(tm[1].startsWith(r.n)&&r.n.length>bl){bi=i;bl=r.n.length}});if(bi>=0)return['taal.'+bi]}
- for(const [re,fn] of VR){const m=re.exec(t);if(m){const r=fn(m);if(r)return r}}return null}
-function sayV(ids,t,fast){say(t,fast);
- if(!st.voice||!ids||!ids.length)return;
- if(ids.some(id=>voice.buf[id]===false)){if(speechOk){speechSynthesis.cancel();try{speechSynthesis.speak(new SpeechSynthesisUtterance(t))}catch(e){}}return}
- vseq(ids)}
-/* number -> clip ids */
-function vnum(n){const out=[];if(n<0){out.push('w.minus');n=-n}
- if(n>=100){out.push('n.'+(Math.floor(n/100)*100));n%=100;if(n===0)return out}
- out.push('n.'+n);return out}
-function vpreload(ids){ids.forEach(id=>{vclip(id)})}
 const FN={testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
 modeJump1:()=>goPage(0),modeJump2:()=>goPage(1),modeCycle:()=>goPage((st.mode+1)%MODES.length),goHome:()=>goHome(),sectionCycle:()=>sectionCycle(),
-voiceToggle:()=>voiceToggle(),statusNow:()=>statusNow(),tempoDown:()=>tempoBy(-1),tempoUp:()=>tempoBy(1),transDown:()=>transBy(-1),transUp:()=>transBy(1),volDown:()=>volBy(-1),volUp:()=>volBy(1),pauseAll:()=>pauseAll(),
+statusNow:()=>statusNow(),tempoDown:()=>tempoBy(-1),tempoUp:()=>tempoBy(1),transDown:()=>transBy(-1),transUp:()=>transBy(1),volDown:()=>volBy(-1),volUp:()=>volBy(1),pauseAll:()=>pauseAll(),
 recToggle:()=>recToggle(),harmToggle:()=>pvToggle('harmOn','Harmonium','f_onharm'),tabToggle:()=>pvToggle('tabOn','Tabla','f_ontab'),
 harmDown:()=>pvVol('harm','Harmonium',-10,'f_vharm'),harmUp:()=>pvVol('harm','Harmonium',10,'f_vharm'),tabDown:()=>pvVol('tab','Tabla',-10,'f_vtab'),tabUp:()=>pvVol('tab','Tabla',10,'f_vtab'),
 tanpDown:()=>pvVol('tanp','Tanpura',-10,'f_vtanp'),tanpUp:()=>pvVol('tanp','Tanpura',10,'f_vtanp'),micDown:()=>pvVol('mic','Microphone',-10,'f_vmic'),micUp:()=>pvVol('mic','Microphone',10,'f_vmic'),repsCycle:()=>repsCycle(),
@@ -392,7 +333,6 @@ function taalToggle(){if(st.playing){stopTaal();showNow();say("Taal stopped")}el
 function taalNav(d){st.taal=(st.taal+d+TAALS.length)%TAALS.length;step=0;if(st.playing&&TAALS[st.taal].loop){stopTaal();showNow();say(taalInfo()+". Stopped. "+(st.mode===1?"Alt Shift Enter starts.":"Alt Shift T starts."))}else{showNow();say(taalInfo()+(st.playing?", playing":""))}}
 function percToggle(){st.perc=!st.perc;allOff();apply();say(st.perc?"Percussion mode on. "+KITS[st.kit][1]:"Percussion mode off. "+describe())}
 function kitNav(d){st.kit=(st.kit+d+KITS.length)%KITS.length;apply();sayF(KITS[st.kit][1])}
-function voiceToggle(){st.voice=!st.voice;if(!st.voice){stopVoice();if(speechOk)speechSynthesis.cancel()}say(st.voice?"Self-voicing on. The app now speaks every announcement in Marathi.":"Self-voicing off. Only your screen reader speaks.")}
 function statusNow(){say(describe()+". Octave "+st.oct+", transpose "+st.trans+", volume "+st.vol+". "+taalInfo()+", "+(st.playing?"playing":"stopped")+(rec.on?". Recording, "+recDur()+" seconds":""))}
 /* Practice: record my singing (microphone) together with the backing */
 const mic={stream:null,src:null,g:null,started:false};
@@ -673,7 +613,7 @@ window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();
  
 })();
 
-window.__alan=()=>ALANKARS[st.alankar].seq;window.__drone=drone;window.__vmap=vmap;window.vclip=vclip;window.__voice=voice;window.__sing=sing;window.__mic=mic;window.__pv=pv;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
+window.__alan=()=>ALANKARS[st.alankar].seq;window.__drone=drone;window.__sing=sing;window.__mic=mic;window.__pv=pv;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
 function pvToggle(key,name,id){pv[key]=!pv[key];const e=document.getElementById(id);if(e)e.checked=pv[key];
  applyTab();say(name+(pv[key]?' on.':' off.'))}
 function pvVol(key,name,d,id){pv[key]=Math.max(0,Math.min(100,pv[key]+d));const e=document.getElementById(id);if(e)e.value=pv[key];
@@ -711,7 +651,7 @@ async function init(){if(BOUNCE)return;
  try{
   ctx=new (window.AudioContext||window.webkitAudioContext)();
   await ctx.audioWorklet.addModule('spessasynth_processor.min.js');
-  master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);voiceOut=ctx.createGain();voiceOut.gain.value=1;voiceOut.connect(ctx.destination);
+  master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination);
   synth=new Spessa.WorkletSynthesizer(ctx);synth.connect(master);
   const p0=await (await fetch('GeneralUser-GS.sf2.part00')).arrayBuffer();
   const p1=await (await fetch('GeneralUser-GS.sf2.part01')).arrayBuffer();
@@ -727,7 +667,7 @@ async function init(){if(BOUNCE)return;
   setInterval(()=>{if(rec.on&&recDur()>=1200){rec.on=false;say("Recording stopped automatically at 20 minutes. Alt Shift S saves it as an MP3.")}},2000);
   st.mode=PAGE;
   if(ctx.state!=='running')ctx.resume();
-  $('status').focus();vpreload(['mode.live','mode.practice','mode.home','mode.keys','w.octave','w.transpose','w.volume','w.tempo']);setTimeout(()=>{say("Musical Keyboard, "+MODES[PAGE]+" mode. "+(PAGE===0?describe()+". ":"")+pageExtra()+(rs?" Restored your settings.":"")+" Alt Shift Slash opens the list of keys, Alt Shift Backspace goes Home.");const h=$("ph"+PAGE);if(h)h.focus()},1100);
+  $('status').focus();setTimeout(()=>{say("Musical Keyboard, "+MODES[PAGE]+" mode. "+(PAGE===0?describe()+". ":"")+pageExtra()+(rs?" Restored your settings.":"")+" Alt Shift Slash opens the list of keys, Alt Shift Backspace goes Home.");const h=$("ph"+PAGE);if(h)h.focus()},1100);
   try{[72,76,79].forEach((n,i)=>{setTimeout(()=>{synth.noteOn(0,n,90);setTimeout(()=>synth.noteOff(0,n),i===2?700:220)},i*170)})}catch(e){}
  }catch(err){$('status').textContent='Error: '+err.message;$('alert').textContent='Error loading sounds: '+err.message}
 }
