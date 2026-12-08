@@ -58,7 +58,9 @@ const ASL=[
 ["Digit4","micDown","Practice: microphone volume down",[1]],
 ["Digit5","micUp","Practice: microphone volume up",[1]],
 ["Digit6","repsCycle","Practice: change how many times the exercise repeats",[1]],
-["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]]];;
+["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]],
+["KeyA","instPick","Playing: instrument picker. Then press one key: H harmonium, P piano, S sitar, B bansuri, T tabla, O organ, G guitar, V violin, F flute, A accordion, E shehnai, D dulcimer, C choir, or type a number 1 to 128. Escape cancels",[0]],
+["Digit3","fxPick","Playing: sound options picker. Then press one key: R reverb, C chorus, V vibrato, S sticky sustain, D percussion mode, N next drum kit, B previous drum kit, Z all effects off. Escape cancels",[0]]];;
 const KN=c=>c.replace(/^Key|^Digit/,'').replace("Minus","Minus").replace("Equal","Equals").replace("BracketLeft","Left bracket").replace("BracketRight","Right bracket").replace(/^Arrow(.*)$/,"$1 arrow").replace("Comma","Comma").replace("Slash","Slash");
 const ROWS=[["How commands work", "Hold Alt and Shift together, then press one key. Every command works this way."], ["Backtick and Backslash", "Not used anymore."], ["F keys (F1 to F12)", "Not used anymore."], ["Control with any key", "Not used anymore."], ["Z S X D C V G B H N J M , L . ; /", "Lower row of notes, white and black keys like a piano."], ["Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P [ = ]", "Upper row of notes, one octave higher."], ["Left and Right arrows", "Octave down and up."], ["Up and Down arrows", "Next and previous instrument in the bank (kit in percussion mode)."], ["Page Up and Page Down", "Next and previous bank, announced by name."], ["Space (hold)", "Sustain pedal."], ["Escape", "All notes off. Also stops the singing practice."], ["Home", "Reset octave and transpose to zero."]];
 const MODES=["Playing","Practice"];

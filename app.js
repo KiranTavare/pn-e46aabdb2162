@@ -60,7 +60,7 @@ function describe(){const base=st.perc?("Percussion mode, "+KITS[st.kit][1]):("B
  return base}
 function showNow(){if(st.loaded)saveSettings();$('now').textContent=describe()+". Octave "+(st.oct>=0?"+":"")+st.oct+", transpose "+st.trans+", volume "+st.vol+". Taal "+TAALS[st.taal].n+" at "+st.bpm+" beats per minute, "+(st.playing?"playing":"stopped")+"."}
 function apply(){if(!st.ready)return;synth.controllerChange(0,0,st.bank===16?100:0);synth.programChange(0,st.bank===16?0:prog());synth.controllerChange(0,7,st.vol);
- synth.controllerChange(9,7,st.vol);synth.programChange(9,KITS[st.kit][0]);if(st.bank>=17&&!st.perc)loadCustom(st.bank);showNow()}
+ synth.controllerChange(9,7,st.vol);synth.programChange(9,KITS[st.kit][0]);if(st.bank>=17&&!st.perc)loadCustom(st.bank);fxReapply();showNow()}
 function allOff(){if(!st.ready)return;synth.stopAll();held.clear();customAllOff();cvoices.clear();synth.controllerChange(0,64,0);synth.controllerChange(9,64,0);}
 const held=new Map();
 // v1.2: master output, recording, playable tabla, sitar and harmonium samplers
@@ -305,10 +305,12 @@ const ASL=[
 ["Digit4","micDown","Practice: microphone volume down",[1]],
 ["Digit5","micUp","Practice: microphone volume up",[1]],
 ["Digit6","repsCycle","Practice: change how many times the exercise repeats",[1]],
-["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]]];;
+["KeyZ","trainerToggle","Practice: tempo trainer on or off",[1]],
+["KeyA","instPick","Playing: instrument picker. Then press one key: H harmonium, P piano, S sitar, B bansuri, T tabla, O organ, G guitar, V violin, F flute, A accordion, E shehnai, D dulcimer, C choir, or type a number 1 to 128. Escape cancels",[0]],
+["Digit3","fxPick","Playing: sound options picker. Then press one key: R reverb, C chorus, V vibrato, S sticky sustain, D percussion mode, N next drum kit, B previous drum kit, Z all effects off. Escape cancels",[0]]];;
 const OLDCTRL={KeyS:"That moved. Alt Shift S saves the recording as an MP3.",KeyP:"That moved. Alt Shift P plays the recording.",KeyA:"That moved. Alt Shift E chooses the next exercise in Practice mode.",KeyI:"That moved. Alt Shift Z is the tempo trainer.",KeyY:"That moved. Alt Shift Y raises the drone sa.",Enter:"That moved. Alt Shift Enter starts the singing practice in Practice mode.",BracketLeft:"That moved. Alt Shift Left bracket opens the previous kept recording.",BracketRight:"That moved. Alt Shift Right bracket opens the next kept recording.",Delete:"That moved. Alt Shift Delete deletes the kept recording."};
 const OLDF={F1:"That moved. Alt Shift Slash opens the list of keys.",F2:"That moved. Alt Shift Minus lowers the tempo.",F3:"That moved. Alt Shift Equals raises the tempo.",F4:"That moved. Alt Shift T starts or stops the taal.",F5:"That moved. Alt Shift Comma chooses the previous taal.",F6:"That moved. Alt Shift Period chooses the next taal.",F7:"That moved. Alt Shift D switches percussion.",F8:"That moved. Alt Shift B chooses the previous kit.",F9:"That moved. Alt Shift N chooses the next kit.",F10:"That key is not used any more.",F11:"That moved. Alt Shift R starts or stops recording.",F12:"That moved. Alt Shift I says the status."};
-function asRun(e,c){if(e.repeat)return;let g=null,other=null;
+function asRun(e,c){if(e.repeat)return;st.pick=null;pickBuf="";let g=null,other=null;
  for(const r of ASL){if(r[0]!==c)continue;if(!r[3])g=r;else if(r[3].indexOf(st.mode)>=0){g=r;break}else if(!other)other=r}
  if(!g&&!other){say("No command on that key. Alt Shift Slash opens the list of keys.");return}
  if(!g&&other){if(st.ih){say(other[2]+".")}else say("That works in "+[...new Set(ASL.filter(r=>r[0]===c&&r[3]).flatMap(r=>r[3]))].map(i=>MODES[i]).join(" or ")+" mode. Alt Shift "+(other[3][0]+1)+" opens it.");return}
@@ -316,7 +318,7 @@ function asRun(e,c){if(e.repeat)return;let g=null,other=null;
  FN[g[1]](e)}
 function openKeys(){location.href='keys.html'}
 
-const FN={testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
+const FN={instPick:()=>pickStart("inst"),fxPick:()=>pickStart("fx"),testSound:()=>testSound(),toggleSticky:()=>toggleSticky(),toggleIH:()=>toggleIH(),keepTake:()=>keepTake(),takePrev:()=>takeBrowse(-1),takeNext:()=>takeBrowse(1),takeDel:()=>takeDel(),toggleMidi:()=>toggleMidi(),openKeys:()=>openKeys(),
 modeJump1:()=>goPage(0),modeJump2:()=>goPage(1),modeCycle:()=>goPage((st.mode+1)%MODES.length),goHome:()=>goHome(),sectionCycle:()=>sectionCycle(),
 statusNow:()=>statusNow(),tempoDown:()=>tempoBy(-1),tempoUp:()=>tempoBy(1),transDown:()=>transBy(-1),transUp:()=>transBy(1),volDown:()=>volBy(-1),volUp:()=>volBy(1),pauseAll:()=>pauseAll(),
 recToggle:()=>recToggle(),harmToggle:()=>pvToggle('harmOn','Harmonium','f_onharm'),tabToggle:()=>pvToggle('tabOn','Tabla','f_ontab'),
@@ -325,6 +327,35 @@ tanpDown:()=>pvVol('tanp','Tanpura',-10,'f_vtanp'),tanpUp:()=>pvVol('tanp','Tanp
 playTake:()=>togglePlay(),saveMp3:()=>saveTake("mp3"),saveWav:()=>saveTake("wav"),taalToggle:()=>taalToggle(),taalPrev:()=>taalNav(-1),taalNext:()=>taalNav(1),percToggle:()=>percToggle(),kitNext:()=>kitNav(1),kitPrev:()=>kitNav(-1),
 ragaNext:()=>ragaNav(1),ragaPrev:()=>ragaNav(-1),exNext:()=>exGo(1),exPrev:()=>exGo(-1),saUp:()=>saNav(1),saDown:()=>saNav(-1),droneToggle:()=>droneToggle(),singToggle:()=>singToggle(),trainerToggle:()=>trainerToggle(),
 };
+
+/* ---- Instrument and sound option pickers (Playing mode) ---- */
+const INSTS=[["KeyH","Harmonium, real recorded",19,0],["KeyP","Piano",0,0],["KeyS","Sitar, real recorded",18,0],["KeyB","Bansuri, real recorded flute",16,0],["KeyT","Tabla, playable strokes",17,0],["KeyO","Church organ",2,3],["KeyG","Nylon guitar",3,0],["KeyV","Violin",5,0],["KeyF","Flute",9,1],["KeyA","Accordion",2,5],["KeyE","Shehnai",13,7],["KeyD","Dulcimer, like a santoor",1,7],["KeyC","Choir",6,4]];
+const fx={rev:null,cho:null,vib:null};let pickBuf="";
+function fxCC(cc,v){if(!st.ready)return;synth.controllerChange(0,cc,v);synth.controllerChange(9,cc,v)}
+function fxReapply(){if(fx.rev!==null)fxCC(91,fx.rev);if(fx.cho!==null)fxCC(93,fx.cho);if(fx.vib!==null)synth.controllerChange(0,1,fx.vib)}
+function setInst(b,i,label){st.bank=b;st.inst=i;st.perc=false;apply();say((label?label+". ":"")+"Bank "+(b+1)+", "+BANKS[b]+". Instrument "+(i+1)+" of "+CNT(b)+", "+instName()+".")}
+function jumpNum(n){if(!(n>=1&&n<=128)){say("Instrument number must be from 1 to 128.");return false}const p=n-1;setInst(p>>3,p&7,"Instrument "+n);return true}
+function pickStart(kind){if(st.mode!==0)return;st.pick=kind;pickBuf="";
+ say(kind==="inst"?"Instrument picker. Press H harmonium, P piano, S sitar, B bansuri, T tabla, O organ, G guitar, V violin, F flute, A accordion, E shehnai, D dulcimer, C choir. Or type a number 1 to 128, then Enter. Escape cancels."
+ :"Sound options. Press R reverb, C chorus, V vibrato, S sticky sustain, D percussion mode, N next drum kit, B previous drum kit, Z all effects off. Escape cancels.")}
+function fxToggle(k){const so=(st.bank>=17&&!st.perc)?" This recorded instrument does not change; the effect works on synth instruments and drums.":"";
+ if(k==="rev"){fx.rev=fx.rev===110?0:110;fxCC(91,fx.rev);say("Reverb "+(fx.rev?"on.":"off.")+so)}
+ else if(k==="cho"){fx.cho=fx.cho===100?0:100;fxCC(93,fx.cho);say("Chorus "+(fx.cho?"on.":"off.")+so)}
+ else{fx.vib=fx.vib===90?0:90;if(st.ready)synth.controllerChange(0,1,fx.vib);say("Vibrato "+(fx.vib?"on.":"off.")+so)}}
+function fxAllOff(){fx.rev=0;fx.cho=0;fx.vib=0;fxCC(91,0);fxCC(93,0);if(st.ready)synth.controllerChange(0,1,0);say("Reverb, chorus and vibrato are all off.")}
+function pickKey(c){const kind=st.pick;
+ if(c==="Escape"){st.pick=null;pickBuf="";say("Picker cancelled.");return}
+ if(kind==="inst"){
+  const dm=/^(?:Digit|Numpad)(\d)$/.exec(c);
+  if(dm){pickBuf+=dm[1];const n=+pickBuf;if(pickBuf.length>3||n>128){pickBuf="";say("That number is too big. Type 1 to 128.");return}
+   if(n*10>128&&n>0){st.pick=null;pickBuf="";jumpNum(n);return}say("Number "+n+". Press Enter, or another digit.");return}
+  if((c==="Enter"||c==="NumpadEnter")&&pickBuf){const n=+pickBuf;st.pick=null;pickBuf="";jumpNum(n);return}
+  const r=INSTS.find(x=>x[0]===c);if(r){st.pick=null;pickBuf="";setInst(r[2],r[3],r[1]);return}
+  say("Not an instrument key. Press H, P, S, B, T, O, G, V, F, A, E, D or C, or type a number. Escape cancels.");return}
+ const kp=d=>{if(!st.perc){st.perc=true;allOff();apply()}kitNav(d)};
+ const m={KeyR:()=>fxToggle("rev"),KeyC:()=>fxToggle("cho"),KeyV:()=>fxToggle("vib"),KeyS:()=>toggleSticky(),KeyD:()=>percToggle(),KeyN:()=>kp(1),KeyB:()=>kp(-1),KeyZ:()=>fxAllOff()}[c];
+ if(m){st.pick=null;m();return}
+ say("Not a sound option key. Press R, C, V, S, D, N, B or Z. Escape cancels.")}
 function sectionCycle(){const L=SUBS[st.mode];if(!L||L.length<2){say("This mode has one section only.");return}subSet(st.mode,(subSt[st.mode]+1)%L.length)}
 function tempoBy(d){if(TAALS[st.taal].loop){say("This is a real recording. The tempo cannot be changed.");return}st.bpm=Math.max(30,Math.min(300,st.bpm+5*d));showNow();sayF("Tempo "+st.bpm+" beats per minute")}
 function transBy(d){st.trans=Math.max(-12,Math.min(12,st.trans+d));apply();sayF("Transpose "+st.trans)}
@@ -563,6 +594,7 @@ function onKey(e,down){
  if(!st.ready&&down){return}
  if(down&&ctx&&ctx.state!=='running')ctx.resume();
  const c=e.code;
+ if(st.pick&&!e.__syn&&!e.altKey&&!e.ctrlKey&&!e.metaKey){if(down){e.preventDefault();if(!e.repeat)pickKey(c)}return}
  if(!e.__syn&&down&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
   if(c==="Backquote"||c==="Backslash"){e.preventDefault();if(!e.repeat)say("The command keys changed. Now hold Alt and Shift together, then press one key. Alt Shift Slash opens the list of keys.");return}
   if(/^F\d{1,2}$/.test(c)){e.preventDefault();if(!e.repeat)say(OLDF[c]||"The F keys are not used anymore. Hold Alt and Shift, then press one key for commands.");return}
@@ -608,7 +640,12 @@ window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();
  PB("Reset octave and transpose","Home",'ctlbtns');
  [["Keep recording in this browser","KeyK"],["Previous kept recording","BracketLeft"],["Next kept recording","BracketRight"],["Delete kept recording","Delete"]].forEach(([t,c])=>AB(t,c,'recbtns'));
  const names=["C","C sharp","D","D sharp","E","F","F sharp","G","G sharp","A","A sharp","B","C high"];
- const nbb=$('notebtns');if(nbb)LOWER.slice(0,13).forEach((c,i)=>{const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label','Play '+names[i]);b.tabIndex=-1;b.onclick=()=>{onKey(fake(c),true);setTimeout(()=>onKey(fake(c),false),700)};$('notebtns').appendChild(b)});
+ const ib=$('instbtns');if(ib){INSTS.forEach(r=>{const b=document.createElement('button');b.textContent=r[1].split(',')[0];b.setAttribute('aria-label','Switch to '+r[1]);b.onclick=()=>setInst(r[2],r[3],r[1]);ib.appendChild(b)});
+ const lb=document.createElement('label');lb.textContent='Instrument number 1 to 128 ';const inp=document.createElement('input');inp.type='number';inp.min=1;inp.max=128;inp.id='instnum';inp.onkeydown=e=>e.stopPropagation();inp.onkeyup=e=>e.stopPropagation();lb.appendChild(inp);ib.appendChild(lb);
+ const go=document.createElement('button');go.textContent='Go to number';go.onclick=()=>jumpNum(+inp.value);ib.appendChild(go)}
+ const fb=$('fxbtns');if(fb){[["Reverb on or off",()=>fxToggle("rev")],["Chorus on or off",()=>fxToggle("cho")],["Vibrato on or off",()=>fxToggle("vib")],["Sticky sustain on or off",()=>toggleSticky()],["All effects off",()=>fxAllOff()]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;fb.appendChild(b)})}
+ 
+const nbb=$('notebtns');if(nbb)LOWER.slice(0,13).forEach((c,i)=>{const b=document.createElement('button');b.textContent=names[i];b.setAttribute('aria-label','Play '+names[i]);b.tabIndex=-1;b.onclick=()=>{onKey(fake(c),true);setTimeout(()=>onKey(fake(c),false),700)};$('notebtns').appendChild(b)});
  [["Start or stop singing practice","Enter"],["Next exercise","KeyE"],["Previous exercise","KeyQ"],["Next raga","KeyG"],["Previous raga","KeyF"],["Drone sa up","KeyY"],["Drone sa down","KeyH"],["Tanpura drone on or off","KeyO"],["Tempo trainer on or off","KeyZ"],["Previous taal","Comma"],["Next taal","Period"],["Harmonium on or off","KeyD"],["Tabla on or off","KeyT"],["Harmonium volume down","KeyJ"],["Harmonium volume up","KeyL"],["Tabla volume down","KeyB"],["Tabla volume up","KeyN"],["Tanpura volume down","Semicolon"],["Tanpura volume up","Quote"],["Microphone volume down","Digit4"],["Microphone volume up","Digit5"],["Change repeat count","Digit6"],["Record my singing with the backing, start or stop","KeyR"],["Play the recording back","KeyP"],["Save recording as MP3","KeyS"],["Save recording as WAV","KeyW"],["Keep recording in my list","KeyK"],["Previous kept recording","BracketLeft"],["Next kept recording","BracketRight"],["Delete kept recording","Delete"]].forEach(([t,c])=>AB(t,c,'pbtns1'));
  
 })();
