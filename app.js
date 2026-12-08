@@ -503,6 +503,7 @@ async function init(){
   setInterval(()=>{if(rec.on&&recDur()>=1200){rec.on=false;say("Recording stopped automatically at 20 minutes. Press Ctrl+S to save it as an MP3.")}},2000);
   if(ctx.state!=='running')ctx.resume();
   say("Musical Keyboard ready. "+describe()+". Press F1 for the keys table.");$('status').focus();
+  try{[72,76,79].forEach((n,i)=>{setTimeout(()=>{synth.noteOn(0,n,90);setTimeout(()=>synth.noteOff(0,n),i===2?700:220)},i*170)})}catch(e){}
  }catch(err){$('status').textContent='Error: '+err.message;$('alert').textContent='Error loading sounds: '+err.message}
 }
 init();
