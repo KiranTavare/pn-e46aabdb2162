@@ -1,0 +1,16 @@
+More real instruments and loops used in Musical Keyboard 1.2
+
+1. Sitar (folder sitar/): samples of a sitar by Dr. Narayan Bhagawan Raikar, license CC0 (stated in the SFZ file).
+   Source: kinwie's Discord SFZ GM Bank, https://github.com/sfzinstruments/Discord-SFZ-GM-Bank ("105-Sitar", files Str01 to Str26).
+   Converted from FLAC to mono Ogg Vorbis only. https://creativecommons.org/publicdomain/zero/1.0/
+
+2. Harmonium (folder harm/): 12 note recordings "Harmonium" by Freesound user cabled_mess, cut from a recording by donyaquick.
+   License CC0 1.0. https://freesound.org/people/cabled_mess/packs/29512/ (original recording: https://freesound.org/people/donyaquick/sounds/330410/ , also CC0).
+   These are the 128 kbps MP3 previews published by Freesound (the original files need a Freesound login).
+
+3. Tabla loops (folder loops/): "Tabla Teentaal with Baya" (https://freesound.org/people/tablage/sounds/525154/) and
+   "Tabla Kherwa Theka with Filler" (https://freesound.org/people/tablage/sounds/754070/) by Rishi Verma (Freesound user tablage).
+   License CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Contains sounds by Rishi Verma from https://freesound.org/people/tablage/
+   128 kbps MP3 previews as published by Freesound. The tempo of these recordings is not stated by the author.
+
+4. MP3 export uses LAME through lamejs (lame.min.js, unmodified), LGPL. See LICENSE-LAME.txt. LAME: https://lame.sourceforge.io/
