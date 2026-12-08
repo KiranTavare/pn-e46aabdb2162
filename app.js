@@ -373,7 +373,12 @@ async function vseq(ids){const my=voice.pend=ids;stopVoice();
 /* sayV: announce with clips plus the same live-region text; TTS fallback when a clip is missing; never silent. */
 
 /* Map announcement text to the Marathi clips. Unmapped text is only shown/read through the live region. */
-const VR=[[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mode.'+m[1].toLowerCase()]],
+const VR0=[[/^Recording started: your voice/,()=>['p.rec.start']],[/^Recording stopped, \d+ seconds\. Alt Shift P plays it back/,()=>['p.rec.stop']],[/^Recording finished/,()=>['p.rec.finished']],
+[/^Asking for the microphone/,()=>['p.mic.ask']],[/^The microphone is not available/,()=>['p.mic.denied']],
+[/^(Tanpura|Harmonium|Tabla|Microphone) volume (\d+)/,m=>['p.vol.'+{Tanpura:'tanp',Harmonium:'harm',Tabla:'tab',Microphone:'mic'}[m[1]],'n.'+m[2]]],
+[/^Harmonium on/,()=>['p.on.harm']],[/^Harmonium off/,()=>['p.off.harm']],[/^Tabla on/,()=>['p.on.tab']],[/^Tabla off/,()=>['p.off.tab']],[/^Tanpura on/,()=>['p.on.tanp']],[/^Tanpura off/,()=>['a.droneoff']],
+[/^Repeat endlessly/,()=>['p.reps.endless']],[/^Repeat (\d+) times/,m=>['p.reps.n','n.'+m[1],'p.times']]];
+const VR=VR0.concat([[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mode.'+m[1].toLowerCase()]],
 [/^All notes off/,()=>['a.alloff']],[/^Paused/,()=>['a.paused']],[/^Resumed/,()=>['a.resumed']],
 [/^Nothing is playing/,()=>['a.nothingplaying']],[/^Sound is working/,()=>['a.soundok']],
 [/^Singing practice stopped\. All notes off/,()=>['a.alloffsing']],[/^Singing practice stopped/,()=>['a.singoff']],[/^Singing practice started/,()=>['a.singon']],
@@ -397,7 +402,7 @@ const VR=[[/^Musical Keyboard, (Live|Practice|Learning) page/,m=>['mode.'+m[1].t
 [/^Raga (.+?)(:|\.)/,m=>{const i=RAGAS.findIndex(r=>r.n===m[1]);return i>=0?['raga.'+i]:null}],
 [/^Taal (.+?)(,|\.)/,m=>{const i=TAALS.findIndex(r=>r.n===m[1]);return i>=0?['taal.'+i]:null}],
 [/^Bank (\d+),/,m=>{const i=+m[1]-1;return i>=0&&i<20?['bank.'+i]:null}],
-[/^(Tempo|Volume|Octave|Transpose) (-?\d+)/,m=>{const w={Tempo:'w.tempo',Volume:'w.volume',Octave:'w.octave',Transpose:'w.transpose'}[m[1]];let v=+m[2];const o=[w];if(v<0){o.push('w.minus');v=-v}if(v>100&&v!==200)return null;o.push('n.'+v);return o}]];
+[/^(Tempo|Volume|Octave|Transpose) (-?\d+)/,m=>{const w={Tempo:'w.tempo',Volume:'w.volume',Octave:'w.octave',Transpose:'w.transpose'}[m[1]];let v=+m[2];const o=[w];if(v<0){o.push('w.minus');v=-v}if(v>100&&!(v<=300&&v%5===0))return null;o.push('n.'+v);return o}]]);
 function vmap(t){for(const [re,fn] of VR){const m=re.exec(t);if(m){const r=fn(m);if(r)return r}}return null}
 function sayV(ids,t,fast){say(t,fast);
  if(!st.voice||!ids||!ids.length)return;
@@ -725,7 +730,7 @@ window.addEventListener('blur',()=>{if(st.ready){allOff();stopPat();stopDrone();
  [["Play or stop lesson","KeyL"],["Next lesson","KeyN"],["Previous lesson","KeyB"],["Next series","KeyJ"],["Previous series","KeyF"]].forEach(([t,c])=>AB(t,c,'pbtns2'));
 })();
 
-window.__alan=()=>ALANKARS[st.alankar].seq;window.__drone=drone;window.__vmap=vmap;window.__voice=voice;window.__sing=sing;window.__mic=mic;window.__pv=pv;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
+window.__alan=()=>ALANKARS[st.alankar].seq;window.__drone=drone;window.__vmap=vmap;window.vclip=vclip;window.__voice=voice;window.__sing=sing;window.__mic=mic;window.__pv=pv;window.__st=st;window.__bufs=bufs;window.__GM=GM;window.__rec=rec;window.__collect=collectTake;window.__wavBlob=wavBlob;window.__mp3Blob=mp3Blob;window.__saveTake=saveTake;window.__saved=t=>say(t);window.__swLen=()=>swSeq.length;window.__swNaming=()=>naming.on;window.__swClear=()=>{swSeq=[]};
 function pvToggle(key,name,id){pv[key]=!pv[key];const e=document.getElementById(id);if(e)e.checked=pv[key];
  applyTab();say(name+(pv[key]?' on.':' off.'))}
 function pvVol(key,name,d,id){pv[key]=Math.max(0,Math.min(100,pv[key]+d));const e=document.getElementById(id);if(e)e.value=pv[key];
